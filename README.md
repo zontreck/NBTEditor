@@ -123,6 +123,7 @@ After changing the icon, run `swift tool/make_icons.swift` on a Mac, then
 | `android/phone`, `android/tablet-7`, `android/tablet-10` | Phone, 7-inch and 10-inch tablet |
 | `android/foldable-wide`, `android/foldable-square` | Foldable, all 8 together |
 | `android/icon.png`, `android/feature-graphic.jpg` | App icon and feature graphic |
+| `ios/subscription-review` | The purchase page, for the review information of both subscriptions |
 | `mac/window` | Not to upload: what the Mac showcases are made of |
 
 After a change to how the app looks, take them again with

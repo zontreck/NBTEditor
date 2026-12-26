@@ -18,6 +18,7 @@ import 'package:nbteditor/astara/config.dart';
 import 'package:nbteditor/astara/device.dart';
 import 'package:nbteditor/astara/nearby.dart';
 import 'package:nbteditor/astara/services.dart';
+import 'package:nbteditor/astara/store.dart';
 import 'package:nbteditor/astara/sync.dart';
 import 'package:nbteditor/astara/vault.dart';
 import 'package:nbteditor/example.dart';
@@ -61,6 +62,15 @@ class _ICloud extends ICloud {
   const _ICloud();
   @override
   Future<bool> isAvailable() async => Platform.isIOS || Platform.isMacOS;
+}
+
+/// With the prices in the US, as they are in the stores.
+class _Subscriptions extends FakeSubscriptions {
+  @override
+  Future<List<Offer>> offers() async => const [
+    Offer(annualSubscription, r'$24.99'),
+    Offer(monthlySubscription, r'$2.99'),
+  ];
 }
 
 final _app = GlobalKey();
@@ -134,7 +144,7 @@ Future<void> _show() async {
   );
 
   final server = FakeAtlantis()
-    ..isLicensed = true
+    ..isLicensed = !scene.contains('subscribe')
     ..now = DateTime.now;
   final access = Access(
     api: server.api,
@@ -142,7 +152,7 @@ Future<void> _show() async {
     version: '1.0.0',
     licenseKey: '',
     deviceId: () async => '',
-    subscriptions: isStoreEdition ? FakeSubscriptions() : null,
+    subscriptions: isStoreEdition ? _Subscriptions() : null,
   );
   final services = AstaraServices(
     access: access,
@@ -161,7 +171,7 @@ Future<void> _show() async {
   final page =
       (_element<HomePage>((_) => true) as StatefulElement).state
           as HomePageState;
-  if (scene.contains('welcome')) return;
+  if (scene.contains('welcome') || scene.contains('subscribe')) return;
   final root = SnbtIo.readFromString(exampleSnbt) as CompoundTag;
   final model = EditorModel(
     NbtDocument(root, NbtFormat.java),

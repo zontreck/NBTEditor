@@ -23,6 +23,9 @@
 #
 # Google Play takes 8 pictures of foldables in all, so choose with
 # SCENES="1-tree 2-value 3-search 5-devices" and "1-tree 2-value 4-text 6-dark".
+# The purchase page, for the review of the subscriptions:
+#   SCENES=subscribe ... ios "iPhone 18 Pro Max" subscription-review
+#
 # The icon and the wide graphic for Google Play: play-graphics.swift.
 #
 # What is on the pictures: main.dart next to this.
