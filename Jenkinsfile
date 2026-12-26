@@ -43,9 +43,10 @@
 // nothing. A published version stays as it is, so another build of it only adds
 // what was missing. It is never left unpublished:
 // the server would refuse every copy of that version, also from the Mac App
-// Store. This needs a "Secret text" credential in Jenkins with the ID
-// "nbt-editor-cdn-token": an access token made in Atlantis, with "Upload builds"
-// for the product "nbt-editor". Without it the build is marked unstable.
+// Store. This uses the "Secret text" credential "atlantis-cdn-token", the one
+// that Atlantis' own job has: an access token made in Atlantis, with "Upload
+// builds" for "All products". One for "atlantis" alone is refused here.
+// Without it the build is marked unstable.
 //
 // Notarizing nbt-editor-macos.zip and the installer: on release branches (release/<version>)
 // always, and on main unless NOTARIZE_MACOS is unticked. There the build fails
@@ -318,7 +319,7 @@ pipeline {
                 }
                 script {
                     try {
-                        withCredentials([string(credentialsId: 'nbt-editor-cdn-token', variable: 'ATLANTIS_TOKEN')]) {
+                        withCredentials([string(credentialsId: 'atlantis-cdn-token', variable: 'ATLANTIS_TOKEN')]) {
                             sh '''
                                 set -eu
                                 version="$(sed -n 's/^version: *\\([0-9.]*\\).*/\\1/p' pubspec.yaml)"
@@ -330,7 +331,7 @@ pipeline {
                             '''
                         }
                     } catch (org.jenkinsci.plugins.credentialsbinding.impl.CredentialNotFoundException e) {
-                        unstable('Not uploaded to Atlantis: Jenkins has no credential "nbt-editor-cdn-token". The top of the Jenkinsfile says how to make it.')
+                        unstable('Not uploaded to Atlantis: Jenkins has no credential "atlantis-cdn-token". The top of the Jenkinsfile says how to make it.')
                     }
                 }
             }
