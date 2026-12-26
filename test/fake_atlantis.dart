@@ -26,6 +26,9 @@ class FakeAtlantis {
   DateTime? demoPaid;
 
   final purchases = <String>[];
+
+  /// As if purchases couldn't be checked.
+  bool failsPurchases = false;
   final items = <String, Uint8List>{};
   final calls = <String>[];
   bool accountExists = true;
@@ -141,6 +144,9 @@ class FakeAtlantis {
       case '/license/nearby-key':
         return _json({'key': base64.encode(List.filled(32, 9))});
       case '/license/purchase':
+        if (failsPurchases) {
+          return _error(500, 'internal_error', 'Something went wrong.');
+        }
         purchases.add(body()['proof'] as String);
         isLicensed = true;
         return _json({

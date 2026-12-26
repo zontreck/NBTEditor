@@ -320,6 +320,27 @@ void main() {
     }
   });
 
+  testWidgets('a Mac says when the license is missing, and tries again', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    try {
+      server.failsPurchases = true;
+      store.own(config.monthlySubscription);
+      await open(tester, inStore: true, signedIn: true);
+      await tap(tester, find.byTooltip('Menu'));
+      await tap(tester, find.text('Astara account'));
+      expect(find.textContaining('isn’t ready'), findsOneWidget);
+      server.failsPurchases = false;
+      await tap(tester, find.text('Try again'));
+      expect(find.textContaining('isn’t ready'), findsNothing);
+      expect(find.text('AAAAA-BBBBB'), findsOneWidget);
+      await close(tester);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
   testWidgets('computers show where to support us', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     try {

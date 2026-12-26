@@ -632,7 +632,10 @@ class AccountPage extends StatelessWidget {
                 account != null &&
                 access.state != AccessState.licensed)
               _Section('License key', [_RedeemField(access)]),
-            if (config.isMobile) _onComputer(context),
+            if (config.isMobile)
+              _onComputer(context)
+            else if (account != null && _hasDesktopLicense)
+              _Section('On your other computers', _desktopLicense(context)),
             if (config.supportLinks.isNotEmpty)
               _Section('Support Astara Studios', [
                 const Text('Help us make more like this.'),
@@ -671,46 +674,56 @@ class AccountPage extends StatelessWidget {
     ),
   );
 
-  Widget _onComputer(BuildContext context) {
-    final key = access.desktopKey;
-    final subscribed = access.subscriptions?.active != null;
-    return _Section('On your computer', [
-      Text(
-        'Get Atlantis, our app for Mac, Windows and Linux, at '
-        '${config.atlantisAddress}. It installs NBT Editor and all other '
-        'software by Astara Studios, and keeps it up to date.',
-      ),
-      const SizedBox(height: 8),
-      if (subscribed && access.account == null)
-        const Text(
-          'Your subscription includes a license for it. Sign in above to get '
-          'it.',
-        )
-      else if (access.linkProblem case final problem?) ...[
+  Widget _onComputer(BuildContext context) => _Section('On your computer', [
+    Text(
+      'Get Atlantis, our app for Mac, Windows and Linux, at '
+      '${config.atlantisAddress}. It installs NBT Editor and all other '
+      'software by Astara Studios, and keeps it up to date.',
+    ),
+    const SizedBox(height: 8),
+    if (access.subscriptions?.active != null && access.account == null)
+      const Text(
+        'Your subscription includes a license for it. Sign in above to '
+        'get it.',
+      )
+    else
+      ..._desktopLicense(context),
+  ]);
+
+  bool get _hasDesktopLicense =>
+      access.linkProblem != null || access.desktopKey != null;
+
+  /// The license that comes with the subscription, or why there is none.
+  List<Widget> _desktopLicense(BuildContext context) {
+    if (access.linkProblem case final problem?) {
+      return [
         _Problem('Your license for the computer isn’t ready: $problem'),
         const SizedBox(height: 8),
         _Action('Try again', access.check, outlined: true),
-      ] else if (key != null) ...[
-        const Text(
-          'Your license for it is ready. Sign in there with this account, and '
-          'it unlocks by itself. This is its key, for this account only:',
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(child: SelectableText(key, style: monospace)),
-            IconButton(
-              tooltip: 'Copy',
-              icon: const Icon(Icons.copy_rounded),
-              onPressed: () async {
-                await Clipboard.setData(ClipboardData(text: key));
-                if (context.mounted) showMessage(context, 'Copied the key');
-              },
-            ),
-          ],
-        ),
-      ],
-    ]);
+      ];
+    }
+    final key = access.desktopKey;
+    if (key == null) return const [];
+    return [
+      const Text(
+        'Your license for NBT Editor there is ready. Sign in with this account, '
+        'and it unlocks by itself. This is its key, for this account only:',
+      ),
+      const SizedBox(height: 8),
+      Row(
+        children: [
+          Expanded(child: SelectableText(key, style: monospace)),
+          IconButton(
+            tooltip: 'Copy',
+            icon: const Icon(Icons.copy_rounded),
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: key));
+              if (context.mounted) showMessage(context, 'Copied the key');
+            },
+          ),
+        ],
+      ),
+    ];
   }
 }
 
