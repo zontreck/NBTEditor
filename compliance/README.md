@@ -32,7 +32,7 @@ App Information > App Encryption Documentation > **+**. The words can differ.
 | Question | Answer |
 |---|---|
 | Which type of encryption algorithms does the app implement? | **Standard encryption algorithms instead of, or in addition to, using or accessing the encryption within Apple's operating system** |
-| Will the app be available in France? | **Yes**, with the declaration at hand. **No** until then: leave France out under Pricing and Availability, and Apple asks for no document |
+| Will the app be available in France? | **No**. Yes only with the declaration at hand |
 
 Don't choose "None of the algorithms mentioned above": that is for apps that
 leave encryption to Apple's system.
@@ -51,15 +51,19 @@ If Apple wants a description, this can be pasted:
 
 ### Info.plist
 
-`ITSAppUsesNonExemptEncryption` is deliberately not set yet, so App Store
-Connect asks with each upload.
+**The app launches without France** (decided on 26 December 2026). Apple then
+needs no document, so `ITSAppUsesNonExemptEncryption` is false in
+`ios/Runner/Info.plist` and `macos/Runner/Info.plist`, and App Store Connect
+doesn't ask with each upload. That is only right as long as France is left out
+under Pricing and Availability, for the iOS and the Mac app.
 
-- With the declaration: once Apple approves it, it shows a code. Set
-  `ITSAppUsesNonExemptEncryption` to true and `ITSEncryptionExportComplianceCode`
-  to that code, in `ios/Runner/Info.plist` and `macos/Runner/Info.plist`. The
-  iOS and the Mac app may each get their own.
-- Without France, when App Store Connect says that no document is needed: set
-  `ITSAppUsesNonExemptEncryption` to false. Undo that before selling in France.
+To add France later:
+
+1. Get the declaration (below) and upload it to App Store Connect.
+2. Once Apple approves it, it shows a code. Set `ITSAppUsesNonExemptEncryption`
+   to true and `ITSEncryptionExportComplianceCode` to that code, in both files.
+   The iOS and the Mac app may each get their own.
+3. Release that version, and only then add France.
 
 ## What the app encrypts
 
