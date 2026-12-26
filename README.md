@@ -107,3 +107,19 @@ dependency_overrides:
 
 After changing the icon, run `swift tool/make_icons.swift` on a Mac, then
 `dart run flutter_launcher_icons`.
+
+## Store pictures
+
+`store/` has the pictures for the App Store and Google Play, ready to upload:
+
+| Folder | Where it goes |
+| --- | --- |
+| `ios/iphone-6.9`, `ios/iphone-6.3` | iPhone, large and medium |
+| `ios/iphone-duo-inner`, `ios/iphone-duo-outer` | iPhone Duo |
+| `ios/ipad-13`, `ios/ipad-11` | iPad |
+| `android/phone`, `android/tablet-7`, `android/tablet-10` | Phone, 7-inch and 10-inch tablet |
+| `android/foldable-wide`, `android/foldable-square` | Foldable, all 8 together |
+| `android/icon.png`, `android/feature-graphic.jpg` | App icon and feature graphic |
+
+After a change to how the app looks, take them again with
+`tool/store_screenshots/store-screenshots.sh`, which explains itself at the top.

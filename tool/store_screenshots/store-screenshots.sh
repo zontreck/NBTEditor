@@ -14,7 +14,14 @@
 #   ... ios "iPhone Duo" iphone-duo-inner 3    # opened, by hand
 #   ... ios "iPhone Duo" iphone-duo-outer 1    # closed, by hand
 #   ... android emulator-5554 phone 1080x1920 420
-#   ... android emulator-5554 tablet-7 1200x1920 320
+#   ... android emulator-5554 tablet-7 1080x1920 288
+#   ... android emulator-5554 tablet-10 2560x1440 288
+#   ... android emulator-5554 foldable-wide 2208x1656 380
+#   ... android emulator-5554 foldable-square 2160x2160 400
+#
+# Google Play takes 8 pictures of foldables in all, so choose with
+# SCENES="1-tree 2-value 3-search 5-devices" and "1-tree 2-value 4-text 6-dark".
+# The icon and the wide graphic for Google Play: play-graphics.swift.
 #
 # What is on the pictures: main.dart next to this.
 set -euo pipefail
@@ -23,7 +30,7 @@ cd "$(dirname "$0")/../.."
 system="${1:?ios or android}" device="${2:?which device}" folder="${3:?which folder}"
 app=com.zontreck.nbtedit
 target=tool/store_screenshots/main.dart
-scenes=(1-tree 2-value 3-search 4-text 5-devices 6-dark)
+read -ra scenes <<< "${SCENES:-1-tree 2-value 3-search 4-text 5-devices 6-dark}"
 out="store/$system/$folder"
 rm -rf "$out"
 mkdir -p "$out"
@@ -68,6 +75,9 @@ else
   demo battery -e level 100 -e plugged false
   demo network -e wifi show -e level 4 -e fully true
   demo notifications -e visible false
+  # The first start after an installation takes much longer.
+  adb shell am start -n $app/.MainActivity >/dev/null
+  sleep 40
   for scene in "${scenes[@]}"; do
     adb shell am force-stop $app
     adb shell am start -n $app/.MainActivity --es route "/$scene" >/dev/null
