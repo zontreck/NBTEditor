@@ -3,8 +3,11 @@
 // next to this starts it once for each. Nothing here is part of the app: it
 // talks to a pretend server, and the devices nearby are made up.
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' as ui;
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:libac_dart/nbt/SnbtIo.dart';
 import 'package:libac_dart/nbt/Tag.dart';
@@ -57,7 +60,7 @@ class _Nearby extends Nearby {
 class _ICloud extends ICloud {
   const _ICloud();
   @override
-  Future<bool> isAvailable() async => Platform.isIOS;
+  Future<bool> isAvailable() async => Platform.isIOS || Platform.isMacOS;
 }
 
 final _app = GlobalKey();
@@ -84,11 +87,45 @@ Element _element<T extends Widget>(bool Function(T widget) test) {
 Future<void> _settle() =>
     Future<void>.delayed(const Duration(milliseconds: 900));
 
+/// On a Mac the app prints its own window, without the title bar, so that nobody
+/// has to record the screen. One line, for the script to read.
+Future<void> _print() async {
+  await _settle();
+  final view = WidgetsBinding.instance.renderViews.first;
+  final image = await (view.debugLayer! as OffsetLayer).toImage(
+    Offset.zero & (view.size * view.flutterView.devicePixelRatio),
+    pixelRatio: 2 / view.flutterView.devicePixelRatio,
+  );
+  final png = await image.toByteData(format: ui.ImageByteFormat.png);
+  stdout.writeln('PICTURE ${base64.encode(png!.buffer.asUint8List())}');
+  await stdout.flush();
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (!Platform.isMacOS) return _show();
+  // It shares its settings with the real app on this Mac.
+  final settings = SharedPreferencesAsync();
+  final theme = await settings.getString('theme');
+  try {
+    await _show();
+    await _print();
+  } catch (error) {
+    stderr.writeln('NO PICTURE: $error');
+  } finally {
+    theme == null
+        ? await settings.remove('theme')
+        : await settings.setString('theme', theme);
+  }
+  exit(0);
+}
+
+Future<void> _show() async {
   final route = WidgetsBinding.instance.platformDispatcher.defaultRouteName;
   // iOS takes arguments of an app as preferences.
-  final scene = Platform.isIOS
+  final scene = Platform.isMacOS
+      ? Platform.environment['SCENE'] ?? '1-tree'
+      : Platform.isIOS
       ? await SharedPreferencesAsync().getString('scene') ?? '1-tree'
       : (route.length > 1 ? route.substring(1) : '1-tree');
   await SharedPreferencesAsync().setString(

@@ -114,7 +114,8 @@ After changing the icon, run `swift tool/make_icons.swift` on a Mac, then
 
 | Folder | Where it goes |
 | --- | --- |
-| `ios/iphone-6.9`, `ios/iphone-6.3` | iPhone, large and medium |
+| `ios/showcase/…`, `mac/showcase` | App Store screenshots with a headline, for each device below and the Mac |
+| `ios/iphone-6.9`, `ios/iphone-6.3` | iPhone, large and medium, without a headline |
 | `ios/iphone-duo-inner`, `ios/iphone-duo-outer` | iPhone Duo |
 | `ios/ipad-13`, `ios/ipad-11` | iPad |
 | `ios/header.png`, `ios/search-results.png` | Header of the product page, and search results |
@@ -122,6 +123,7 @@ After changing the icon, run `swift tool/make_icons.swift` on a Mac, then
 | `android/phone`, `android/tablet-7`, `android/tablet-10` | Phone, 7-inch and 10-inch tablet |
 | `android/foldable-wide`, `android/foldable-square` | Foldable, all 8 together |
 | `android/icon.png`, `android/feature-graphic.jpg` | App icon and feature graphic |
+| `mac/window` | Not to upload: what the Mac showcases are made of |
 
 After a change to how the app looks, take them again with
 `tool/store_screenshots/store-screenshots.sh`, which explains itself at the top.

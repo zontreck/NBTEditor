@@ -5,6 +5,8 @@
 #   tool/store_screenshots/store-screenshots.sh ios <simulator> <folder> [display]
 #   tool/store_screenshots/store-screenshots.sh android <serial> <folder> <width>x<height> <density>
 #
+#   tool/store_screenshots/store-screenshots.sh mac
+#
 # `ios` needs the simulator to run, `android` an emulator. The first one of
 # each builds the app; BUILD=false uses the last build again. Needs ffmpeg.
 #
@@ -27,7 +29,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
-system="${1:?ios or android}" device="${2:?which device}" folder="${3:?which folder}"
+system="${1:?ios, android or mac}"
+[ "$system" = mac ] && set -- mac - window
+device="${2:?which device}" folder="${3:?which folder}"
 app=com.zontreck.nbtedit
 target=tool/store_screenshots/main.dart
 read -ra scenes <<< "${SCENES:-1-tree 2-value 3-search 4-text 5-devices 6-dark}"
@@ -40,7 +44,18 @@ trap 'rm -rf "$raw"' EXIT
 # Neither store takes pictures with an alpha channel.
 save() { ffmpeg -v error -y -i "$raw/$1.png" -pix_fmt rgb24 "$out/$1.png"; }
 
-if [ "$system" = ios ]; then
+if [ "$system" = mac ]; then
+  # What is in the window; showcase.swift puts a frame around it. This is the
+  # edition of the Mac App Store.
+  if [ "${BUILD:-true}" = true ]; then
+    flutter build macos --debug -t "$target" --dart-define=MAC_APP_STORE=true
+  fi
+  for scene in "${scenes[@]}"; do
+    SCENE="$scene" "build/macos/Build/Products/Debug/NBT Editor.app/Contents/MacOS/NBT Editor" 2>/dev/null |
+      sed -n 's/^PICTURE //p' | base64 -d > "$raw/$scene.png"
+    save "$scene"
+  done
+elif [ "$system" = ios ]; then
   display="${4:-}"
   if [ "${BUILD:-true}" = true ]; then
     flutter build ios --simulator --debug -t "$target"
