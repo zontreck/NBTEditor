@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "dev.zontreck" "\0"
-            VALUE "FileDescription", "nbteditor" "\0"
+            VALUE "CompanyName", "Astara Studios" "\0"
+            VALUE "FileDescription", "NBT Editor" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "nbteditor" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2025 dev.zontreck. All rights reserved." "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 Tara Piccari. Licensed under the GPL." "\0"
             VALUE "OriginalFilename", "nbteditor.exe" "\0"
-            VALUE "ProductName", "nbteditor" "\0"
+            VALUE "ProductName", "NBT Editor" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

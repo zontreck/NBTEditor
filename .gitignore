@@ -33,3 +33,10 @@ out
 
 AppDir
 appimage-build
+# Uses the LibAC checkouts next to this one while working on them.
+pubspec_overrides.yaml
+
+# Signs the Android app for Google Play.
+key.properties
+*.jks
+*.keystore

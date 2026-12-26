@@ -1,47 +1,89 @@
-import 'dart:io';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:libacflutter/splash/AstaraSplash.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:flutter/material.dart';
-import 'package:nbteditor/Editor.dart';
-import 'package:nbteditor/pages/AddPage.dart';
-import 'package:nbteditor/pages/SNBTEditor.dart';
-import 'package:nbteditor/pages/permsrequired.dart';
-import 'package:permission_handler/permission_handler.dart';
+import 'ui/home_page.dart';
 
-void main() async {
-  runApp(const MainApp());
+/// [args]: a file to open, as Windows and Linux pass one that was opened with
+/// this app.
+void main(List<String> args) {
+  WidgetsFlutterBinding.ensureInitialized();
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks(const [
+      'Roboto Mono',
+    ], await rootBundle.loadString('assets/fonts/RobotoMono-LICENSE.txt'));
+  });
+  // The app has menus of its own.
+  if (kIsWeb) BrowserContextMenu.disableContextMenu();
+  runApp(
+    NbtEditorApp(
+      openAtStart: args.where((arg) => !arg.startsWith('-')).firstOrNull,
+    ),
+  );
 }
 
-class MainApp extends StatelessWidget {
-  const MainApp({
-    super.key,
-  });
+class NbtEditorApp extends StatefulWidget {
+  const NbtEditorApp({super.key, this.openAtStart, this.splash = true});
+  final String? openAtStart;
+  final bool splash;
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      theme: ThemeData.dark(),
-      routes: {
-        "/": (context) => const Editor(),
-        "/add": (context) => const AddPage(),
-        "/snbt": (context) => const SnbtEdit(),
-        "/perms": (context) => const PermissionsRequiredPage()
-      },
-    );
+  State<NbtEditorApp> createState() => _NbtEditorAppState();
+}
+
+class _NbtEditorAppState extends State<NbtEditorApp> {
+  static const _themeKey = 'theme';
+  var _theme = ThemeMode.system;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTheme();
   }
-}
 
-bool needsPermissions() {
-  return Platform.isIOS || Platform.isMacOS || Platform.isAndroid;
-}
-
-Future<bool> needsPermissionsPage() async {
-  if (needsPermissions()) {
-    if (await Permission.manageExternalStorage.isDenied) {
-      return true;
-    } else {
-      return false;
+  Future<void> _loadTheme() async {
+    try {
+      final name = await SharedPreferencesAsync().getString(_themeKey);
+      final theme = ThemeMode.values.asNameMap()[name];
+      if (theme != null && mounted) setState(() => _theme = theme);
+    } catch (_) {
+      // Without it, the app follows the system.
     }
-  } else {
-    return false;
   }
+
+  Future<void> _setTheme(ThemeMode theme) async {
+    setState(() => _theme = theme);
+    try {
+      await SharedPreferencesAsync().setString(_themeKey, theme.name);
+    } catch (_) {
+      // It then only lasts until the app is closed.
+    }
+  }
+
+  static ThemeData _themeFor(Brightness brightness) => ThemeData(
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: const Color(0xFF0B7A75),
+      brightness: brightness,
+    ),
+    visualDensity: VisualDensity.standard,
+  );
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    title: 'NBT Editor',
+    debugShowCheckedModeBanner: false,
+    theme: _themeFor(Brightness.light),
+    darkTheme: _themeFor(Brightness.dark),
+    themeMode: _theme,
+    home: AstaraIntro(
+      enabled: widget.splash,
+      child: HomePage(
+        openAtStart: widget.openAtStart,
+        theme: _theme,
+        onTheme: _setTheme,
+      ),
+    ),
+  );
 }

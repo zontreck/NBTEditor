@@ -9,7 +9,7 @@ script:
 AppDir:
   path: $PWD/AppDir
   app_info:
-    id: dev.zontreck.nbteditor
+    id: com.zontreck.nbtedit
     name: NBT Editor
     icon: nbteditor
     version: latest

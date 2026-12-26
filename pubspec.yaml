@@ -1,51 +1,45 @@
 name: nbteditor
-description: A Minecraft NBT Editor written in Flutter
+description: An editor for Minecraft's NBT and SNBT files.
 publish_to: "none"
-version: 1.1.030625+0131
+# Major.Minor.Patch+commit number. Builds take the number from git instead:
+# see tool/build-number.sh.
+version: 1.2.0+120
 
 environment:
-  sdk: ^3.6.1
+  sdk: ^3.14.0
 
 dependencies:
   flutter:
     sdk: flutter
-  flutter_code_editor: ^0.3.2
+  desktop_drop: ^0.8.0
+  file_picker: ^13.6.3
+  fixnum: ^1.1.1
   libac_dart:
     hosted: https://git.zontreck.com/api/packages/Packages/pub/
-    version: ^1.4.020325+1215
-  cupertino_icons: ^1.0.8
-  flutter_highlighting: ^0.9.0+11.8.0
-  flutter_treeview:
-    hosted: https://git.zontreck.com/api/packages/Packages/pub/
-    version: ^1.2.020525+0254
-  permission_handler: ^11.3.1
+    version: ^1.6.0
   libacflutter:
     hosted: https://git.zontreck.com/api/packages/Packages/pub/
-    version: ^1.0.031525+0222
-  file_selector: ^1.0.3
+    version: ^1.6.0
+  material_ui: ^1.14.0
+  shared_preferences: ^2.5.6
+  web: ^1.1.2
 
-  flutter_highlight: any
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.14.4
+  flutter_lints: ^6.0.0
+  flutter_native_splash: ^2.4.8
 
 flutter:
   uses-material-design: true
 
   assets:
-    - "Icons/PNG/Boolean.png"
-    - "Icons/PNG/Byte.png"
-    - "Icons/PNG/ByteArray.png"
-    - "Icons/PNG/Compound.png"
-    - "Icons/PNG/Double.png"
-    - "Icons/PNG/Float.png"
-    - "Icons/PNG/Int.png"
-    - "Icons/PNG/IntArray.png"
-    - "Icons/PNG/List.png"
-    - "Icons/PNG/Long.png"
-    - "Icons/PNG/LongArray.png"
-    - "Icons/PNG/Short.png"
-    - "Icons/PNG/String.png"
-    - "Icons/PNG/nbteditor.png"
-    - "Icons/PNG/nbteditor-sweet.png"
+    - Icons/app/logo.png
+    - assets/fonts/RobotoMono-LICENSE.txt
+
+  fonts:
+    # The web has no fonts of the system to fall back on.
+    - family: RobotoMono
+      fonts:
+        - asset: assets/fonts/RobotoMono-Regular.ttf

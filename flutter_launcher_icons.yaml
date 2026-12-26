@@ -1,0 +1,22 @@
+# Run `swift tool/make_icons.swift`, then `dart run flutter_launcher_icons`.
+flutter_launcher_icons:
+  image_path: Icons/app/icon.png
+  android: true
+  min_sdk_android: 24
+  adaptive_icon_background: "#141826"
+  adaptive_icon_foreground: Icons/app/icon_foreground.png
+  adaptive_icon_foreground_inset: 0
+  ios: true
+  remove_alpha_ios: true
+  macos:
+    generate: true
+    image_path: Icons/app/icon_macos.png
+  windows:
+    generate: true
+    image_path: Icons/app/icon_macos.png
+    icon_size: 256
+  web:
+    generate: true
+    image_path: Icons/app/icon.png
+    background_color: "#0E111F"
+    theme_color: "#0E111F"

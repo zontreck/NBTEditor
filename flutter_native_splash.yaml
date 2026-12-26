@@ -1,0 +1,7 @@
+# What shows before Flutter runs: the first color of the Astara splash, so that
+# one goes over into the other. Run `dart run flutter_native_splash:create`.
+flutter_native_splash:
+  color: "#0E111F"
+  android_12:
+    color: "#0E111F"
+  web: false

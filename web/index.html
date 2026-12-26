@@ -18,7 +18,9 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A Flutter based NBT Editor.">
+  <meta name="description" content="View and edit Minecraft NBT and SNBT files in your browser. Files never leave your device.">
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
@@ -31,8 +33,19 @@
 
   <title>NBT Editor</title>
   <link rel="manifest" href="manifest.json">
+  <!-- The night sky of the Astara Studios splash, which this runs into. -->
+  <meta name="theme-color" content="#0E111F">
+  <style>body { background: #0E111F; }</style>
 </head>
 <body>
+  <!--
+    You can customize the "flutter_bootstrap.js" script.
+    This is useful to provide a custom configuration to the Flutter loader
+    or to give the user feedback during the initialization process.
+
+    For more details:
+    * https://docs.flutter.dev/platform-integration/web/initialization
+  -->
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

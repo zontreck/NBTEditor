@@ -1,42 +1,73 @@
-# nbteditor
+# NBT Editor
 
-A fully featured NBT Editor
+An editor for Minecraft's data files, on Windows, macOS, Linux, Android, iOS and
+the web.
 
-![NBT Editor Logo](android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png "NBT Editor Logo")
-
-![App](appshowcase_012425.png "NBT Editor GUI")
+<img src="Icons/app/logo.png" width="112" alt="">
 
 ## Features
 
-- NBT
-- SNBT
-- GUI
+- Opens Java Edition files (compressed or not), Bedrock Edition files and SNBT
+  text, finds out by itself which of them a file is, and saves it the same way
+- Every type of tag: numbers, text, lists, compounds, and byte, int and long
+  arrays
+- A tree with a panel next to it on wide screens, and one folder at a time on
+  phones
+- Undo and redo for everything, search in names and values, copy and paste as
+  SNBT, and conversion between types where nothing gets lost
+- Any part of a file can be edited as text
+- 64-bit numbers stay exact, also in the browser
+- Files never leave the device
 
-## Build
+Region files (`.mca`) are not supported.
 
-The following is the build instructions for this project.
+## Command line
 
-# Linux
+`nbteditor-cli` prints, changes and converts files:
 
-1. Install Flutter and add it to your path.
-2. Run the command: `flutter build linux`
+```
+nbteditor-cli level.dat --path Data.Player.Pos
+nbteditor-cli level.dat --update --path Data.hardcore --value 1b
+nbteditor-cli level.dat --output level.snbt --format snbt
+```
 
-# Windows
+`nbteditor-cli --help` lists everything.
 
-1. Install Flutter and add it to your path.
-2. Run the command: `flutter build windows`
-3. (OPTIONAL) Installer - skip if not desired
-4. To build the installer you will need Inno Setup installed.
-5. Add the path you installed IS to your path.
-6. Run compile.bat to both build and generate the setup file which will be placed into the out folder.
-7. Enable Developer Mode if you wish to run the output
+## Building
 
-# MacOS
+Install Flutter, then run `flutter pub get` and `flutter run`.
 
-1. Install Flutter and add it to your path.
-2. Install XCode
-3. Install any necessary command line developer tools from XCode
-4. Developer mode?
-5. Run the command `flutter build macos`
+- Linux, Android and web: `./compile.sh`
+- Windows, with an installer: `compile.bat`. Needs Inno Setup, with `iscc` in the
+  path
+- macOS: `flutter build macos`. `tool/macos-sign.sh` signs and notarizes it, and
+  `tool/macos-app-store.sh` makes the package for the Mac App Store
+- iOS: `tool/ios-app-store.sh` makes the package for the App Store
 
-**Testing needed** I do not own a Mac, testing by a Mac user will be required.
+Jenkins builds all of them; see [Jenkinsfile](Jenkinsfile).
+
+For Google Play, `android/key.properties` has to name the key to sign with:
+
+```
+storeFile=/absolute/path/to/upload.jks
+storePassword=...
+keyAlias=...
+keyPassword=...
+```
+
+The version is Major.Minor.Patch+CommitNumber. It is in `pubspec.yaml` and
+`lib/version.dart`; builds take the commit number from `tool/build-number.sh`.
+
+To work on LibAC at the same time, put its checkouts next to this one and name
+them in `pubspec_overrides.yaml`, which git ignores:
+
+```yaml
+dependency_overrides:
+  libac_dart:
+    path: ../LibAC-dart
+  libacflutter:
+    path: ../LibAC-flutter
+```
+
+After changing the icon, run `swift tool/make_icons.swift` on a Mac, then
+`dart run flutter_launcher_icons`.
