@@ -76,8 +76,9 @@ Install Flutter, then run `flutter pub get` and `flutter run`. Linux also needs
 - Linux, Android and web: `./compile.sh`
 - Windows, with an installer: `compile.bat`. It downloads Inno Setup by
   itself
-- macOS: `flutter build macos`. `tool/macos-sign.sh` signs and notarizes it, and
-  `tool/macos-app-store.sh` makes the package for the Mac App Store
+- macOS: `flutter build macos`. `tool/macos-sign.sh` signs and notarizes it,
+  `tool/macos-installer.sh` makes an installer of it, which is also what Atlantis
+  installs, and `tool/macos-app-store.sh` makes the package for the Mac App Store
 - iOS: `tool/ios-app-store.sh` makes the package for the App Store
 
 Jenkins builds all of them; see [Jenkinsfile](Jenkinsfile).

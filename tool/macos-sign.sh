@@ -131,30 +131,4 @@ if ! xcrun notarytool history --keychain-profile "$notary_profile" >/dev/null 2>
   problem "No notarytool credentials named \"$notary_profile\" in the keychain. Save them once with: xcrun notarytool store-credentials $notary_profile --apple-id <Apple ID> --team-id <Team ID> (it asks for an app-specific password from appleid.apple.com)."
 fi
 
-echo "Notarizing $app (this usually takes a few minutes)"
-upload="$(mktemp -d)"
-trap 'rm -rf "$upload"' EXIT
-ditto -c -k --keepParent "$app" "$upload/notarize.zip"
-# Apple's notary service is sometimes slow for hours. Waiting without a limit
-# left whole builds hanging, so after MACOS_NOTARY_WAIT (30 minutes) the app
-# is kept signed but not stapled. Apple goes on checking it: if it's
-# accepted later, Gatekeeper finds the ticket online when the app is opened.
-xcrun notarytool submit "$upload/notarize.zip" --keychain-profile "$notary_profile" --wait \
-  --timeout "${MACOS_NOTARY_WAIT:-30m}" --output-format plist > "$upload/result.plist" || true
-status="$(/usr/libexec/PlistBuddy -c 'Print :status' "$upload/result.plist" 2>/dev/null || echo unknown)"
-submission="$(/usr/libexec/PlistBuddy -c 'Print :id' "$upload/result.plist" 2>/dev/null || true)"
-if [ "$status" = "In Progress" ] || { [ "$status" = unknown ] && [ -n "$submission" ]; }; then
-  echo "WARNING: Apple hasn't finished notarizing $app after ${MACOS_NOTARY_WAIT:-30m} (submission $submission)." >&2
-  echo "It is signed but not stapled. Check later with: xcrun notarytool info $submission --keychain-profile $notary_profile" >&2
-  exit 0
-fi
-if [ "$status" != Accepted ]; then
-  echo "ERROR: notarization finished with status \"$status\". Apple's log:" >&2
-  [ -n "$submission" ] && xcrun notarytool log "$submission" --keychain-profile "$notary_profile" >&2 || true
-  exit 1
-fi
-
-# Attach the ticket to the app, so it opens even offline.
-xcrun stapler staple "$app"
-spctl --assess --type execute --verbose=2 "$app"
-echo "Signed, notarized and stapled: $app"
+MACOS_NOTARY_PROFILE="$notary_profile" "$(dirname "$0")/macos-notarize.sh" "$app"

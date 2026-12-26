@@ -19,6 +19,8 @@
 //   nbt-editor-android.apk          to install directly
 //   nbt-editor-google-play.aab      for Google Play
 //   nbt-editor-macos.zip            to hand out yourself
+//   nbt-editor-macos-installer.pkg  the same app, put into Applications by macOS'
+//                                   installer. This one is uploaded to Atlantis
 //   nbt-editor-macos-app-store.pkg  to upload with Transporter
 //   nbt-editor-ios-unsigned.zip     without a signature
 //   nbt-editor-ios-app-store.ipa    to upload with Transporter
@@ -30,9 +32,19 @@
 // build fails if they cannot be. The macos agent has to run as a logged-in user
 // whose keychain has the team's "Apple Distribution" certificate and whose
 // Xcode is signed in to the team's Apple account. nbt-editor-macos.zip is
-// signed with the "Developer ID Application" certificate.
+// signed with the "Developer ID Application" certificate, and
+// nbt-editor-macos-installer.pkg also with "Developer ID Installer".
 //
-// Notarizing nbt-editor-macos.zip: on release branches (release/<version>)
+// Atlantis: main uploads nbt-editor-macos-installer.pkg to Atlantis as the
+// product "nbt-editor", and publishes that version, once Apple has notarized it.
+// Untick UPLOAD_TO_ATLANTIS to leave it out. A published version stays as it is,
+// so a build of the same version uploads nothing. It is never left unpublished:
+// the server would refuse every copy of that version, also from the Mac App
+// Store. This needs a "Secret text" credential in Jenkins with the ID
+// "nbt-editor-cdn-token": an access token made in Atlantis, with "Upload builds"
+// for the product "nbt-editor". Without it the build is marked unstable.
+//
+// Notarizing nbt-editor-macos.zip and the installer: on release branches (release/<version>)
 // always, and on main unless NOTARIZE_MACOS is unticked. There the build fails
 // if the app cannot be signed or Apple turns it down, and is marked unstable if
 // Apple has not finished in time. Other branches are signed when the
@@ -83,6 +95,8 @@ pipeline {
             description: 'Leave out the Windows app, for when the windows agent is offline.')
         booleanParam(name: 'NOTARIZE_MACOS', defaultValue: true,
             description: 'Have Apple notarize the macOS app when building main. Release branches always do, and other branches never do. Apple limits notarizations per day.')
+        booleanParam(name: 'UPLOAD_TO_ATLANTIS', defaultValue: true,
+            description: 'Publish the macOS installer in Atlantis when building main, if Apple notarized it and this version is not there yet.')
     }
 
     environment {
@@ -195,6 +209,28 @@ pipeline {
                                     unstable('nbt-editor-macos.zip is signed, but Apple had not finished notarizing it.')
                                 }
                             }
+                            sh '''
+                                set -eu
+                                tool/macos-installer.sh
+                                mv build/macos-installer/nbt-editor-macos-installer.pkg .
+                            '''
+                            archiveArtifacts artifacts: 'nbt-editor-macos-installer.pkg', fingerprint: true
+                            script {
+                                if (shouldNotarize()) {
+                                    if (sh(returnStatus: true, script: 'xcrun stapler validate nbt-editor-macos-installer.pkg') == 0) {
+                                        // Flutter can be set to build only for
+                                        // Apple silicon, and Intel Macs can't
+                                        // run that.
+                                        def archs = sh(returnStdout: true, script:
+                                            'lipo -archs "build/macos/Build/Products/Release/NBT Editor.app/Contents/MacOS/NBT Editor"').trim()
+                                        stash name: 'macos-installer', includes: 'nbt-editor-macos-installer.pkg'
+                                        // Only set when there is one to upload.
+                                        env.INSTALLER_PLATFORMS = archs.contains('x86_64') ? 'macos-arm64,macos-x64' : 'macos-arm64'
+                                    } else {
+                                        unstable('nbt-editor-macos-installer.pkg is signed, but Apple had not finished notarizing it, so it is not uploaded to Atlantis.')
+                                    }
+                                }
+                            }
                         }
                         catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
                             sh '''
@@ -245,6 +281,36 @@ pipeline {
                         archiveArtifacts artifacts: 'nbt-editor-windows.zip,nbt-editor-windows-setup.exe,nbteditor-cli.exe', fingerprint: true
                     }
                 }
+            }
+        }
+
+        stage('Upload to Atlantis') {
+            when {
+                beforeAgent true
+                expression { isMain() && params.UPLOAD_TO_ATLANTIS != false && env.INSTALLER_PLATFORMS }
+            }
+            agent { label 'linux' }
+            options { timeout(time: 60, unit: 'MINUTES') }
+            steps {
+                sh 'rm -rf upload && mkdir upload'
+                dir('upload') { unstash 'macos-installer' }
+                script {
+                    try {
+                        withCredentials([string(credentialsId: 'nbt-editor-cdn-token', variable: 'ATLANTIS_TOKEN')]) {
+                            sh '''
+                                set -eu
+                                version="$(sed -n 's/^version: *\\([0-9.]*\\).*/\\1/p' pubspec.yaml)"
+                                PUBLISH=true SKIP_PUBLISHED=true tool/upload-to-atlantis.sh nbt-editor "$version" \\
+                                    "$INSTALLER_PLATFORMS=upload/nbt-editor-macos-installer.pkg"
+                            '''
+                        }
+                    } catch (org.jenkinsci.plugins.credentialsbinding.impl.CredentialNotFoundException e) {
+                        unstable('Not uploaded to Atlantis: Jenkins has no credential "nbt-editor-cdn-token". The top of the Jenkinsfile says how to make it.')
+                    }
+                }
+            }
+            post {
+                always { sh 'rm -rf upload' }
             }
         }
     }
