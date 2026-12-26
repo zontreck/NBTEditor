@@ -44,16 +44,22 @@ number="$(tool/build-number.sh)"
 flutter build macos --release --config-only --build-number="$number" \
   --dart-define=MAC_APP_STORE=true
 
-# iCloud needs a provisioning profile, so the archive is signed for development.
-# The export then replaces that signature with the store's.
+# The archive is signed for this computer only ("-"), and the export replaces
+# that signature with the store's. Signing it for development instead would need
+# a Mac to be registered with the team.
 xcodebuild archive -quiet \
   -workspace macos/Runner.xcworkspace -scheme Runner -configuration Release \
   -destination 'generic/platform=macOS' \
   -derivedDataPath build/macos \
   -archivePath "$out/NBTEditor.xcarchive" \
-  -allowProvisioningUpdates \
-  DEVELOPMENT_TEAM="$team" CODE_SIGN_IDENTITY='Apple Development' \
-  RUNNER_ENTITLEMENTS=Runner/AppStore.entitlements
+  DEVELOPMENT_TEAM="$team" CODE_SIGN_IDENTITY=-
+
+# The export goes by what the archived app is allowed to do. Xcode would insist
+# on a development profile for iCloud, so that is added here.
+set -- "$out"/NBTEditor.xcarchive/Products/Applications/*.app
+[ -d "$1" ] || fail "There is no app in the archive."
+codesign --force --sign - --options runtime \
+  --entitlements macos/Runner/AppStore.entitlements "$1"
 
 cat > "$out/ExportOptions.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
