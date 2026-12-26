@@ -247,6 +247,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('File format…'));
       await tester.pumpAndSettle();
+      for (final name in ['NBT', 'Bedrock NBT', 'Stringified NBT (SNBT)']) {
+        expect(find.text(name), findsOneWidget);
+      }
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
       if (size == phone) {

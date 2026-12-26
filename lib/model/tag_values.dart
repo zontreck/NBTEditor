@@ -1,5 +1,6 @@
 import 'package:fixnum/fixnum.dart';
 import 'package:libac_dart/nbt/Int64Text.dart';
+import 'package:libac_dart/nbt/NbtDocument.dart';
 import 'package:libac_dart/nbt/SnbtWriter.dart';
 import 'package:libac_dart/nbt/Stream.dart';
 import 'package:libac_dart/nbt/Tag.dart';
@@ -11,6 +12,19 @@ import 'package:libac_dart/nbt/impl/LongArrayTag.dart';
 import 'package:libac_dart/nbt/impl/LongTag.dart';
 import 'package:libac_dart/nbt/impl/StringTag.dart';
 import 'package:libac_dart/utils/uuid/NbtUUID.dart';
+
+/// What a format is called, in the same words as where it is chosen.
+String formatName(NbtFormat format) => [
+  switch (format.encoding) {
+    NbtEncoding.java => 'NBT',
+    NbtEncoding.bedrock when format.bedrockVersion != null =>
+      'Bedrock NBT, level.dat',
+    NbtEncoding.bedrock => 'Bedrock NBT',
+    NbtEncoding.snbt => 'SNBT',
+  },
+  if (format.compression == NbtCompression.gzip) 'GZip',
+  if (format.compression == NbtCompression.zlib) 'ZLib',
+].join(', ');
 
 /// Every type a tag can have, in the order they are offered.
 const tagTypes = [

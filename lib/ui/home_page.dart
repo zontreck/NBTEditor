@@ -585,7 +585,7 @@ class HomePageState extends State<HomePage> {
           const SizedBox(width: 12),
           ActionChip(
             tooltip: 'Change how the file is written',
-            label: Text('${model.format}'),
+            label: Text(formatName(model.format)),
             visualDensity: VisualDensity.compact,
             onPressed: _changeFormat,
           ),

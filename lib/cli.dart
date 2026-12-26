@@ -35,17 +35,17 @@ Values
 Options
   --compact          get: print on one line
   --dry-run          set, add, remove: say what would change, write nothing
-  --format <format>  convert: java, java-uncompressed, bedrock, bedrock-level
-                     or snbt. Default: snbt for a new file that ends in .snbt,
-                     otherwise what the file is, or java if it is snbt
+  --format <format>  convert: nbt, nbt-uncompressed, bedrock, bedrock-level or
+                     snbt. Default: snbt for a new file that ends in .snbt,
+                     otherwise what the file is, or nbt if it is snbt
   --force            convert: replace the new file if it exists
 
 edit uses the editor in VISUAL or EDITOR, such as "code --wait".
 ''';
 
 const _formats = {
-  'java': NbtFormat.java,
-  'java-uncompressed': NbtFormat(NbtEncoding.java),
+  'nbt': NbtFormat.java,
+  'nbt-uncompressed': NbtFormat(NbtEncoding.java),
   'bedrock': NbtFormat(NbtEncoding.bedrock),
   'bedrock-level': NbtFormat(NbtEncoding.bedrock, bedrockVersion: 10),
   'snbt': NbtFormat.snbt,
@@ -370,7 +370,7 @@ class _Cli {
     }
     final bytes = document.encode(format);
     await File(target).writeAsBytes(bytes, flush: true);
-    out.writeln('Wrote $target ($format)');
+    out.writeln('Wrote $target (${formatName(format)})');
   }
 
   Future<void> _edit(String file, String path) async {

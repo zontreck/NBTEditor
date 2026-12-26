@@ -229,6 +229,13 @@ void main() {
     expect(grouped(1234567), '1,234,567');
   });
 
+  test('formats have the names they are offered by', () {
+    expect(formatName(NbtFormat.java), 'NBT, GZip');
+    expect(formatName(const NbtFormat(NbtEncoding.java)), 'NBT');
+    expect(formatName(const NbtFormat(NbtEncoding.bedrock)), 'Bedrock NBT');
+    expect(formatName(NbtFormat.snbt), 'SNBT');
+  });
+
   test('file names follow the format', () {
     expect(fileNameFor('level.dat', NbtFormat.snbt), 'level.snbt');
     expect(fileNameFor('level.dat', NbtFormat.java), 'level.dat');

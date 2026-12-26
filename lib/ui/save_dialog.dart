@@ -59,7 +59,7 @@ class _FormatDialogState extends State<_FormatDialog> {
               children: [
                 RadioListTile(
                   value: NbtEncoding.java,
-                  title: Text('Java NBT'),
+                  title: Text('NBT'),
                   subtitle: Text(
                     'The usual kind, for Minecraft: Java Edition and most '
                     'other programs',
@@ -74,8 +74,8 @@ class _FormatDialogState extends State<_FormatDialog> {
                 ),
                 RadioListTile(
                   value: NbtEncoding.snbt,
-                  title: Text('SNBT text'),
-                  subtitle: Text('To read, or to edit in any text editor'),
+                  title: Text('Stringified NBT (SNBT)'),
+                  subtitle: Text('Text, to read or to edit in any text editor'),
                 ),
               ],
             ),
