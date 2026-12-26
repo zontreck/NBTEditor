@@ -117,9 +117,18 @@ After changing the icon, run `swift tool/make_icons.swift` on a Mac, then
 | `ios/iphone-6.9`, `ios/iphone-6.3` | iPhone, large and medium |
 | `ios/iphone-duo-inner`, `ios/iphone-duo-outer` | iPhone Duo |
 | `ios/ipad-13`, `ios/ipad-11` | iPad |
+| `ios/header.png`, `ios/search-results.png` | Header of the product page, and search results |
+| `ios/universal.png` | One image for both of these instead |
 | `android/phone`, `android/tablet-7`, `android/tablet-10` | Phone, 7-inch and 10-inch tablet |
 | `android/foldable-wide`, `android/foldable-square` | Foldable, all 8 together |
 | `android/icon.png`, `android/feature-graphic.jpg` | App icon and feature graphic |
 
 After a change to how the app looks, take them again with
 `tool/store_screenshots/store-screenshots.sh`, which explains itself at the top.
+The drawn images come from `apple-graphics.swift` and `play-graphics.swift` next
+to it.
+
+## Encryption
+
+[compliance](compliance/README.md) has what Apple, France and the US want to know
+about the app's encryption.

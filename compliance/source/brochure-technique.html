@@ -1,0 +1,29 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>NBT Editor – Brochure technique</title><style>@page{size:A4;margin:18mm}body{font:10.5pt/1.45 -apple-system,Helvetica,Arial,sans-serif;color:#171d1b}h1{font-size:23pt;margin:0 0 1mm;color:#006b63}h2{font-size:13.5pt;margin:6mm 0 2mm;color:#006b63;break-after:avoid}p{margin:0 0 2.5mm}.lead{font-size:12.5pt;color:#3f4947}table{border-collapse:collapse;width:100%;font-size:9.5pt}th,td{border:1px solid #bfc9c6;padding:1.6mm 2mm;text-align:left;vertical-align:top}th{background:#e2eeeb}tr{break-inside:avoid}li{margin-bottom:1.2mm}ol,ul{margin:0 0 3mm;padding-left:6mm}</style>
+<h1>NBT Editor</h1><p class="lead">Brochure technique : fonctions cryptographiques</p>
+<table><tr><th>Produit</th><td>NBT Editor, version 1.6 (com.zontreck.nbtedit)</td></tr><tr><th>Éditeur</th><td>Astara Studios</td></tr><tr><th>Nature</th><td>Logiciel grand public d’édition de fichiers NBT et SNBT</td></tr><tr><th>Systèmes</th><td>iOS et iPadOS, Android, macOS, Windows, Linux</td></tr><tr><th>Code source</th><td>Public : https://git.zontreck.com/AstaraCreations/NBTEditor</td></tr></table>
+<h2>1. Rôle de la cryptologie</h2>
+<p>La cryptologie est accessoire à la fonction du logiciel, qui est l’édition de fichiers. Elle protège les communications de l’application et permet de vérifier les licences. Les fichiers enregistrés sur l’appareil ne sont pas chiffrés par l’application. L’utilisateur ne peut ni choisir ni modifier les algorithmes, et aucune interface cryptographique n’est offerte à d’autres logiciels.</p>
+<h2>2. Algorithmes</h2>
+<table><tr><th>Usage</th><th>Algorithme</th><th>Clé</th><th>Norme</th><th>Mise en œuvre</th></tr>
+<tr><td>Connexions au serveur</td><td>TLS 1.2 ou 1.3 (AES-GCM ou ChaCha20-Poly1305 avec ECDHE, selon la négociation)</td><td>128 ou 256 bits</td><td>RFC 5246, RFC 8446</td><td>BoringSSL, intégrée à Flutter</td></tr>
+<tr><td>Chiffrement des fichiers envoyés entre appareils</td><td>ChaCha20-Poly1305</td><td>256 bits</td><td>RFC 8439</td><td>Paquet Dart « cryptography »</td></tr>
+<tr><td>Échange de clés entre appareils</td><td>X25519, clés éphémères</td><td>256 bits</td><td>RFC 7748</td><td>idem</td></tr>
+<tr><td>Dérivation des clés</td><td>HKDF-SHA-256</td><td>256 bits</td><td>RFC 5869</td><td>idem</td></tr>
+<tr><td>Authentification des appareils</td><td>HMAC-SHA-256</td><td>256 bits</td><td>RFC 2104</td><td>idem</td></tr>
+<tr><td>Vérification des licences</td><td>Ed25519 (vérification seulement)</td><td>256 bits</td><td>RFC 8032</td><td>idem</td></tr>
+<tr><td>Empreinte de l’identifiant de l’appareil</td><td>SHA-256</td><td>sans objet</td><td>FIPS 180-4</td><td>idem</td></tr>
+<tr><td>Conservation de la session</td><td>Celui du système (Trousseau d’Apple, par exemple)</td><td>selon le système</td><td>–</td><td>Système d’exploitation</td></tr></table>
+<h2>3. Envoi direct entre deux appareils</h2>
+<p>Les appareils d’un même compte se trouvent sur le réseau local par mDNS. Le serveur remet à chacun, par TLS, un secret propre au compte. Pour chaque connexion :</p>
+<ol><li>L’appelant envoie la version du protocole (1 octet), sa clé publique X25519 éphémère (32 octets) et un aléa (16 octets).</li>
+<li>L’appelé répond par sa clé publique éphémère (32 octets), un aléa (16 octets) et un code HMAC-SHA-256 calculé avec le secret du compte sur l’ensemble des messages échangés.</li>
+<li>L’appelant vérifie ce code et envoie le sien. Si un code est faux, la connexion est fermée.</li>
+<li>Les deux appareils calculent le secret partagé X25519. HKDF-SHA-256, avec le secret du compte comme sel et les messages échangés comme contexte, en dérive deux clés de 256 bits : une par sens de communication.</li>
+<li>Les données sont envoyées en blocs de 64 Kio au plus, chacun chiffré et authentifié par ChaCha20-Poly1305. Le nonce de 96 bits est un compteur : aucun bloc ne peut être omis, répété ou déplacé.</li></ol>
+<h2>4. Gestion des clés</h2>
+<ul><li>Les clés X25519 et les clés de chiffrement sont créées pour chaque connexion et ne sont jamais enregistrées. Les échanges passés restent donc confidentiels même si le secret du compte est connu plus tard.</li>
+<li>Le secret du compte change avec le mot de passe du compte.</li>
+<li>Seule la clé publique de signature des licences se trouve dans l’application ou lui est remise ; la clé privée reste sur le serveur.</li>
+<li>Il n’existe ni séquestre ni recouvrement de clés pour l’envoi direct entre appareils.</li></ul>
+<h2>5. Transfert par le serveur</h2>
+<p>L’utilisateur peut aussi envoyer un fichier par le service facultatif Astara Sync. La connexion est protégée par TLS ; le serveur garde le fichier environ cinq minutes, puis l’efface. Avec iCloud, le chiffrement est entièrement assuré par Apple.</p></html>
