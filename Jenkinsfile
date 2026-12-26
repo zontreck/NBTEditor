@@ -35,10 +35,13 @@
 // signed with the "Developer ID Application" certificate, and
 // nbt-editor-macos-installer.pkg also with "Developer ID Installer".
 //
-// Atlantis: main uploads nbt-editor-macos-installer.pkg to Atlantis as the
-// product "nbt-editor", and publishes that version, once Apple has notarized it.
-// Untick UPLOAD_TO_ATLANTIS to leave it out. A published version stays as it is,
-// so a build of the same version uploads nothing. It is never left unpublished:
+// Atlantis: main uploads nbt-editor-linux.tar.gz, nbt-editor-windows.zip and
+// nbt-editor-macos-installer.pkg to Atlantis as the product "nbt-editor", and
+// publishes that version. The one for the Mac only once Apple has notarized it.
+// Windows gets the .zip: Atlantis installs and updates it itself, and would
+// start the setup program anew each time. Untick UPLOAD_TO_ATLANTIS to upload
+// nothing. A published version stays as it is, so another build of it only adds
+// what was missing. It is never left unpublished:
 // the server would refuse every copy of that version, also from the Mac App
 // Store. This needs a "Secret text" credential in Jenkins with the ID
 // "nbt-editor-cdn-token": an access token made in Atlantis, with "Upload builds"
@@ -96,7 +99,7 @@ pipeline {
         booleanParam(name: 'NOTARIZE_MACOS', defaultValue: true,
             description: 'Have Apple notarize the macOS app when building main. Release branches always do, and other branches never do. Apple limits notarizations per day.')
         booleanParam(name: 'UPLOAD_TO_ATLANTIS', defaultValue: true,
-            description: 'Publish the macOS installer in Atlantis when building main, if Apple notarized it and this version is not there yet.')
+            description: 'Publish the Linux, Windows and macOS apps in Atlantis when building main, unless this version is there already. The macOS app only if Apple notarized it.')
     }
 
     environment {
@@ -142,6 +145,12 @@ pipeline {
                                 dart compile exe -o nbteditor-cli-linux cli/nbtcli.dart
                             '''
                             archiveArtifacts artifacts: 'nbt-editor-linux.tar.gz,nbteditor-cli-linux', fingerprint: true
+                            stash name: 'linux', includes: 'nbt-editor-linux.tar.gz'
+                            script {
+                                // Only set when there is one to upload, as for
+                                // the others.
+                                env.LINUX_PLATFORM = fileExists('build/linux/arm64/release/bundle') ? 'linux-arm64' : 'linux-x64'
+                            }
                         }
                         catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
                             sh '''
@@ -224,8 +233,7 @@ pipeline {
                                         def archs = sh(returnStdout: true, script:
                                             'lipo -archs "build/macos/Build/Products/Release/NBT Editor.app/Contents/MacOS/NBT Editor"').trim()
                                         stash name: 'macos-installer', includes: 'nbt-editor-macos-installer.pkg'
-                                        // Only set when there is one to upload.
-                                        env.INSTALLER_PLATFORMS = archs.contains('x86_64') ? 'macos-arm64,macos-x64' : 'macos-arm64'
+                                        env.MACOS_PLATFORMS = archs.contains('x86_64') ? 'macos-arm64,macos-x64' : 'macos-arm64'
                                     } else {
                                         unstable('nbt-editor-macos-installer.pkg is signed, but Apple had not finished notarizing it, so it is not uploaded to Atlantis.')
                                     }
@@ -274,11 +282,18 @@ pipeline {
                         bat 'call compile.bat'
                         powershell '''
                             $ErrorActionPreference = "Stop"
-                            Compress-Archive -Path "build/windows/x64/runner/Release/*" -DestinationPath nbt-editor-windows.zip -Force
+                            # Not Compress-Archive, which separates folders with
+                            # backslashes, against the standard.
+                            $release = "build/windows/x64/runner/Release"
+                            Remove-Item nbt-editor-windows.zip -ErrorAction Ignore
+                            & "$env:SystemRoot/System32/tar.exe" -a -c -f nbt-editor-windows.zip -C $release @(Get-ChildItem $release -Name)
+                            if ($LASTEXITCODE -ne 0) { throw "The .zip could not be made." }
                             Copy-Item out/NBTEditor-setup.exe nbt-editor-windows-setup.exe -Force
                             Copy-Item out/nbteditor-cli.exe nbteditor-cli.exe -Force
                         '''
                         archiveArtifacts artifacts: 'nbt-editor-windows.zip,nbt-editor-windows-setup.exe,nbteditor-cli.exe', fingerprint: true
+                        stash name: 'windows', includes: 'nbt-editor-windows.zip'
+                        script { env.WINDOWS_PLATFORM = 'windows-x64' }
                     }
                 }
             }
@@ -287,21 +302,31 @@ pipeline {
         stage('Upload to Atlantis') {
             when {
                 beforeAgent true
-                expression { isMain() && params.UPLOAD_TO_ATLANTIS != false && env.INSTALLER_PLATFORMS }
+                expression { isMain() && params.UPLOAD_TO_ATLANTIS != false &&
+                    (env.LINUX_PLATFORM || env.WINDOWS_PLATFORM || env.MACOS_PLATFORMS) }
             }
             agent { label 'linux' }
             options { timeout(time: 60, unit: 'MINUTES') }
             steps {
                 sh 'rm -rf upload && mkdir upload'
-                dir('upload') { unstash 'macos-installer' }
+                dir('upload') {
+                    script {
+                        if (env.LINUX_PLATFORM) { unstash 'linux' }
+                        if (env.WINDOWS_PLATFORM) { unstash 'windows' }
+                        if (env.MACOS_PLATFORMS) { unstash 'macos-installer' }
+                    }
+                }
                 script {
                     try {
                         withCredentials([string(credentialsId: 'nbt-editor-cdn-token', variable: 'ATLANTIS_TOKEN')]) {
                             sh '''
                                 set -eu
                                 version="$(sed -n 's/^version: *\\([0-9.]*\\).*/\\1/p' pubspec.yaml)"
-                                PUBLISH=true SKIP_PUBLISHED=true tool/upload-to-atlantis.sh nbt-editor "$version" \\
-                                    "$INSTALLER_PLATFORMS=upload/nbt-editor-macos-installer.pkg"
+                                set --
+                                [ -z "${LINUX_PLATFORM:-}" ] || set -- "$@" "$LINUX_PLATFORM=upload/nbt-editor-linux.tar.gz"
+                                [ -z "${WINDOWS_PLATFORM:-}" ] || set -- "$@" "$WINDOWS_PLATFORM=upload/nbt-editor-windows.zip"
+                                [ -z "${MACOS_PLATFORMS:-}" ] || set -- "$@" "$MACOS_PLATFORMS=upload/nbt-editor-macos-installer.pkg"
+                                PUBLISH=true SKIP_PUBLISHED=true tool/upload-to-atlantis.sh nbt-editor "$version" "$@"
                             '''
                         }
                     } catch (org.jenkinsci.plugins.credentialsbinding.impl.CredentialNotFoundException e) {

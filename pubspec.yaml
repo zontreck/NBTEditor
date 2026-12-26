@@ -3,7 +3,7 @@ description: An editor for NBT and SNBT files, such as those of Minecraft.
 publish_to: "none"
 # Major.Minor.Patch+commit number. Builds take the number from git instead:
 # see tool/build-number.sh.
-version: 1.7.0+136
+version: 1.7.1+137
 
 environment:
   sdk: ^3.14.0
