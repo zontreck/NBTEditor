@@ -2,6 +2,7 @@ import Foundation
 
 #if os(macOS)
   import FlutterMacOS
+  import IOKit
 #else
   import Flutter
   import UIKit
@@ -28,15 +29,30 @@ enum ICloudDocuments {
           DispatchQueue.main.async { result(answer) }
         }
       }
-    #if os(iOS)
-      FlutterMethodChannel(name: "nbtedit/device", binaryMessenger: messenger)
-        .setMethodCallHandler { call, result in
-          result(
-            call.method == "name"
-              ? UIDevice.current.name : FlutterMethodNotImplemented)
-        }
-    #endif
+    FlutterMethodChannel(name: "nbtedit/device", binaryMessenger: messenger)
+      .setMethodCallHandler { call, result in
+        #if os(iOS)
+          if call.method == "name" { return result(UIDevice.current.name) }
+        #else
+          if call.method == "id" { return result(hardwareId()) }
+        #endif
+        result(FlutterMethodNotImplemented)
+      }
   }
+
+  #if os(macOS)
+    /// The Mac's own identifier. lib/astara/device.dart only asks for it outside
+    /// of the Mac App Store.
+    private static func hardwareId() -> String? {
+      let device = IOServiceGetMatchingService(
+        kIOMainPortDefault, IOServiceMatching("IOPlatformExpertDevice"))
+      guard device != 0 else { return nil }
+      defer { IOObjectRelease(device) }
+      return IORegistryEntryCreateCFProperty(
+        device, kIOPlatformUUIDKey as CFString, kCFAllocatorDefault, 0
+      )?.takeRetainedValue() as? String
+    }
+  #endif
 
   private struct Problem: LocalizedError {
     let errorDescription: String?

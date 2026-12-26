@@ -45,7 +45,6 @@ the command line tool are free and need neither.
 | `ATLANTIS_SERVER` | another server than https://atlantis.zontreck.com |
 | `ATLANTIS_LICENSE_KEY` | the `x` of the key in the server's `/license/.well-known/jwks.json`. Without it, the app trusts the first one it sees |
 | `MAC_APP_STORE` | `true` for the Mac App Store, which `tool/macos-app-store.sh` does |
-| `KO_FI_URL` | where to support us besides Patreon. Never shown in copies from an app store |
 
 What is sent where is in [PRIVACY.md](PRIVACY.md), which the app also shows. Two
 devices on a network find each other with mDNS (`_astara-nbt._tcp`). Both know a

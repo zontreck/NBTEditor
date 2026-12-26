@@ -20,6 +20,9 @@ class FakeAtlantis {
 
   int demoTotal = 1800;
   int demoUsed = 0;
+
+  /// Devices on which others have used up the demo.
+  final usedDevices = <String>{};
   DateTime? demoPaid;
 
   final purchases = <String>[];
@@ -144,6 +147,13 @@ class FakeAtlantis {
           'license': {'key': 'AAAAA-BBBBB'},
         });
       case '/license/demo':
+        if (usedDevices.contains(body()['device'])) {
+          return _json({
+            'allowed': false,
+            'code': 'demo_over',
+            'message': 'The demo has been used up on this device.',
+          });
+        }
         final time = now();
         if (!(demoPaid?.isAfter(time) ?? false)) demoPaid = null;
         if (demoUsed < demoTotal &&

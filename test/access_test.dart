@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nbteditor/astara/access.dart';
 import 'package:nbteditor/astara/api.dart';
 import 'package:nbteditor/astara/config.dart';
+import 'package:nbteditor/astara/device.dart';
 import 'package:nbteditor/astara/ticket.dart';
 import 'package:nbteditor/astara/vault.dart';
 
@@ -28,6 +29,7 @@ void main() {
     product: desktopProduct,
     platform: 'linux',
     licenseKey: '',
+    deviceId: () async => 'this-device',
     subscriptions: inStore ? store : null,
     now: () => time,
   );
@@ -138,6 +140,23 @@ void main() {
     expect(a.account, isNull);
   });
 
+  test('a new account does not start the demo over', () async {
+    server.usedDevices.add('this-device');
+    final a = access();
+    await a.signIn('tara', 'secret');
+    await a.startDemo();
+    expect(a.state, AccessState.locked);
+    expect(a.demoOver, isTrue);
+    expect(a.notice, 'The demo has been used up on this device.');
+  });
+
+  test('the device is only told in a scrambled form', () async {
+    final hash = await Device.hashId('ABC-123');
+    expect(hash, matches(RegExp(r'^[0-9a-f]{64}$')));
+    expect(await Device.hashId('ABC-123'), hash);
+    expect(await Device.hashId('ABC-124'), isNot(hash));
+  });
+
   group('the demo', () {
     /// Starts one, on the test's own clock.
     Future<Access> begin(WidgetTester tester) async {
@@ -149,6 +168,7 @@ void main() {
         product: desktopProduct,
         platform: 'linux',
         licenseKey: '',
+        deviceId: () async => 'this-device',
         now: server.now,
       );
       addTearDown(a.dispose);

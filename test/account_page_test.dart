@@ -119,6 +119,7 @@ void main() {
         product: config.desktopProduct,
         platform: 'linux',
         licenseKey: '',
+        deviceId: () async => 'this-device',
         subscriptions: inStore ? store : null,
         now: server.now,
       ),
@@ -327,6 +328,7 @@ void main() {
       await tap(tester, find.byTooltip('Menu'));
       await tap(tester, find.text('Astara account'));
       expect(find.text('Patreon'), findsOneWidget);
+      expect(find.text('Ko-fi'), findsOneWidget);
       await tap(tester, find.text('Privacy'));
       expect(find.text('Your files'), findsOneWidget);
       await close(tester);

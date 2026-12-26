@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import 'api.dart';
 import 'config.dart' as config;
+import 'device.dart';
 import 'store.dart';
 import 'ticket.dart';
 import 'vault.dart';
@@ -33,9 +34,11 @@ class Access extends ChangeNotifier {
     String? product,
     String? platform,
     this.licenseKey = config.atlantisLicenseKey,
+    Future<String> Function()? deviceId,
     DateTime Function()? now,
   }) : product = product ?? config.product,
        platform = platform ?? config.platformName,
+       _deviceId = deviceId ?? (() => Device.demoId(vault)),
        _now = now ?? DateTime.now {
     api.onSession = (token) async {
       await vault.write(_session, token);
@@ -53,6 +56,7 @@ class Access extends ChangeNotifier {
   final String product;
   final String platform;
   final String licenseKey;
+  final Future<String> Function() _deviceId;
   final DateTime Function() _now;
 
   static const _session = 'session';
@@ -304,6 +308,7 @@ class Access extends ChangeNotifier {
       'product': product,
       'version': version,
       'platform': platform,
+      'device': await _deviceId(),
     });
     if (answer['allowed'] != true) {
       demoOver = answer['code'] == 'demo_over' || answer['code'] == 'no_demo';

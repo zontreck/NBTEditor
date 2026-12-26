@@ -53,9 +53,8 @@ List<(String, Uri)> get supportLinks => isStoreEdition
     ? const []
     : [
         ('Patreon', Uri.parse('https://www.patreon.com/c/astarastudios')),
-        if (_koFi.isNotEmpty) ('Ko-fi', Uri.parse(_koFi)),
+        ('Ko-fi', Uri.parse('https://ko-fi.com/zontreck')),
       ];
-const _koFi = String.fromEnvironment('KO_FI_URL');
 
 /// Where the computer version of everything is, as people would type it.
 String get atlantisAddress => atlantisUrl.host;

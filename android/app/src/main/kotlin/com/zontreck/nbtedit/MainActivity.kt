@@ -17,6 +17,12 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "name" -> result.success(deviceName())
+                    // Differs for each app that isn't ours, and stays when the app
+                    // is installed again.
+                    "id" ->
+                        result.success(
+                            Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID),
+                        )
                     "localNetwork" -> askForLocalNetwork(result)
                     else -> result.notImplemented()
                 }
