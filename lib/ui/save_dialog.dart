@@ -59,13 +59,18 @@ class _FormatDialogState extends State<_FormatDialog> {
               children: [
                 RadioListTile(
                   value: NbtEncoding.java,
-                  title: Text('Minecraft: Java Edition'),
-                  subtitle: Text('level.dat, player data, .nbt and more'),
+                  title: Text('Java NBT'),
+                  subtitle: Text(
+                    'The usual kind, for Minecraft: Java Edition and most '
+                    'other programs',
+                  ),
                 ),
                 RadioListTile(
                   value: NbtEncoding.bedrock,
-                  title: Text('Minecraft: Bedrock Edition'),
-                  subtitle: Text('level.dat and .mcstructure'),
+                  title: Text('Bedrock NBT'),
+                  subtitle: Text(
+                    'Little-endian, for Minecraft: Bedrock Edition',
+                  ),
                 ),
                 RadioListTile(
                   value: NbtEncoding.snbt,
@@ -82,7 +87,7 @@ class _FormatDialogState extends State<_FormatDialog> {
               subtitle: Text(
                 _compression == NbtCompression.zlib
                     ? 'With ZLib, as this file was'
-                    : 'Minecraft does so for most of its files',
+                    : 'With GZip, as most NBT files are',
               ),
               value: _compression != NbtCompression.none,
               onChanged: (on) => setState(

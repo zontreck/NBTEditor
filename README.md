@@ -1,14 +1,16 @@
 # NBT Editor
 
-An editor for Minecraft's data files, on Windows, macOS, Linux, Android, iOS and
-the web.
+An editor for NBT and SNBT files of any kind, on Windows, macOS, Linux, Android,
+iOS and the web. That includes the files of Minecraft Java and Bedrock Edition,
+but NBT isn't only used by Minecraft.
 
 <img src="Icons/app/logo.png" width="112" alt="">
 
 ## Features
 
-- Opens Java Edition files (compressed or not), Bedrock Edition files and SNBT
-  text, finds out by itself which of them a file is, and saves it the same way
+- Opens NBT files, big-endian (as in Minecraft Java Edition) or little-endian (as
+  in Bedrock Edition), compressed or not, and SNBT text. It finds out by itself
+  which of them a file is, and saves it the same way
 - Every type of tag: numbers, text, lists, compounds, and byte, int and long
   arrays
 - A tree with a panel next to it on wide screens, and one folder at a time on
@@ -23,15 +25,20 @@ Region files (`.mca`) are not supported.
 
 ## Command line
 
-`nbteditor-cli` prints, changes and converts files:
+`nbteditor-cli` does the same without a window:
 
 ```
-nbteditor-cli level.dat --path Data.Player.Pos
-nbteditor-cli level.dat --update --path Data.hardcore --value 1b
-nbteditor-cli level.dat --output level.snbt --format snbt
+nbteditor-cli get     level.dat Data.Player.Pos
+nbteditor-cli set     level.dat Data.hardcore 1
+nbteditor-cli add     level.dat Data.Player.Tags vip
+nbteditor-cli remove  level.dat Data.Player.Inventory.0
+nbteditor-cli convert level.dat level.snbt
+nbteditor-cli edit    level.dat Data.Player
 ```
 
-`nbteditor-cli --help` lists everything.
+`set` keeps the type of the tag, so the `1` above stays a byte. `edit` opens the
+file, or a part of it, as SNBT in the editor that `EDITOR` names, and saves it in
+its own format again. `nbteditor-cli help` explains the rest.
 
 ## Building
 

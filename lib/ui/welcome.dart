@@ -44,8 +44,8 @@ class Welcome extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                'View and change Minecraft’s data files, from Java and '
-                'Bedrock Edition.',
+                'Open and edit any NBT or SNBT file, including those of '
+                'Minecraft Java and Bedrock Edition.',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyLarge?.copyWith(color: muted),
               ),
