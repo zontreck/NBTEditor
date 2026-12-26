@@ -270,7 +270,9 @@ class Nearby extends ChangeNotifier {
   @visibleForTesting
   static List<String> inOrder(List<String> addresses) {
     int rank(String address) {
-      final parsed = InternetAddress.tryParse(address);
+      // Without the network interface (`%en0`): Linux only reads the names of
+      // interfaces that it has itself.
+      final parsed = InternetAddress.tryParse(address.split('%').first);
       if (parsed == null) return 1;
       if (parsed.isLoopback) return 3;
       if (parsed.isLinkLocal) return 2;
