@@ -115,6 +115,41 @@ void main() {
     expect(model.at0.getKey(), 'a');
   });
 
+  testWidgets('folding: keeps its place, and clear of the status bar', (
+    tester,
+  ) async {
+    // The screens of the iPhone Duo, which has the status bar on the right.
+    const open_ = Size(951, 669), closed = Size(466, 678);
+    void screen(Size size) {
+      tester.view
+        ..physicalSize = size
+        ..padding = const FakeViewPadding(right: 84, bottom: 34);
+    }
+
+    final model = await open(tester, open_);
+    screen(open_);
+    await tester.pumpAndSettle();
+    model.select(
+      EditorModel.childrenOf(model.root)
+          .firstWhere((tag) => tag.getKey() == 'Health'),
+    );
+    await tester.pumpAndSettle();
+    expect(line('Health'), findsWidgets);
+    expect(tester.getRect(field('Value')).right, lessThan(951 - 84));
+    expect(tester.getRect(find.byTooltip('Menu')).right, lessThan(951 - 84));
+    await tester.enterText(field('Value'), '7');
+
+    screen(closed);
+    await tester.pumpAndSettle();
+    expect(find.byType(FolderView), findsOneWidget);
+    expect(tester.getRect(find.byTooltip('Menu')).right, lessThan(466 - 84));
+    expect(text(model), contains('Health: 7.0f'));
+
+    screen(open_);
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(field('Value')).controller!.text, '7.0');
+  });
+
   testWidgets('adds a tag', (tester) async {
     for (final size in [wide, phone]) {
       final model = await open(tester, size, '{a: 1}');

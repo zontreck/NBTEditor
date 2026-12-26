@@ -32,7 +32,7 @@ import 'tree_view.dart';
 import 'welcome.dart';
 
 /// Below this there is one compound at a time instead of a tree.
-const _wide = 760.0;
+const wideWidth = 760.0;
 
 class HomePage extends StatefulWidget {
   const HomePage({
@@ -613,7 +613,9 @@ class HomePageState extends State<HomePage> {
     autocorrect: false,
     textInputAction: TextInputAction.search,
     decoration: InputDecoration(
-      hintText: 'Search names and values',
+      hintText: MediaQuery.sizeOf(context).width < 1000 && !_searching
+          ? 'Search'
+          : 'Search names and values',
       prefixIcon: const Icon(Icons.search_rounded, size: 20),
       suffixIcon: _search.text.isEmpty && !_searching
           ? null
@@ -624,7 +626,7 @@ class HomePageState extends State<HomePage> {
             ),
       isDense: true,
       filled: true,
-      contentPadding: EdgeInsets.zero,
+      contentPadding: const EdgeInsets.only(right: 12),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(24),
         borderSide: BorderSide.none,
@@ -637,7 +639,10 @@ class HomePageState extends State<HomePage> {
       setState(() => _query = text);
       final hits = _model!.search(text);
       if (hits.isEmpty) return;
-      _openResult(hits.first, wide: MediaQuery.sizeOf(context).width >= _wide);
+      _openResult(
+        hits.first,
+        wide: MediaQuery.sizeOf(context).width >= wideWidth,
+      );
     },
   );
 
@@ -729,17 +734,26 @@ class HomePageState extends State<HomePage> {
               ),
             ),
           const SizedBox(width: 12),
-          ActionChip(
-            tooltip: 'Change how the file is written',
-            label: Text(formatName(model.format)),
-            visualDensity: VisualDensity.compact,
-            onPressed: _changeFormat,
+          Flexible(
+            child: ActionChip(
+              tooltip: 'Change how the file is written',
+              label: Text(
+                formatName(model.format),
+                overflow: TextOverflow.ellipsis,
+              ),
+              visualDensity: VisualDensity.compact,
+              onPressed: _changeFormat,
+            ),
           ),
         ],
       ),
       actions: [
         ..._demo(),
-        SizedBox(width: 260, child: _searchField()),
+        SizedBox(
+          // Tablets and foldables have less room than windows.
+          width: MediaQuery.sizeOf(context).width < 1000 ? 220 : 272,
+          child: _searchField(),
+        ),
         const SizedBox(width: 8),
         undo,
         IconButton(
@@ -822,21 +836,25 @@ class HomePageState extends State<HomePage> {
             ),
           ),
           SizedBox(
-            width: panel,
+            width: panel + MediaQuery.paddingOf(context).right,
             child: ColoredBox(
               color: colors.surfaceContainerLow,
-              child: CallbackShortcuts(
-                bindings: {
-                  const SingleActivator(LogicalKeyboardKey.escape):
-                      _treeFocus.requestFocus,
-                },
-                child: Align(
-                  alignment: Alignment.topCenter,
-                  child: Inspector(
-                    model: model,
-                    tag: model.selected,
-                    valueFocus: _valueFocus,
-                    nameFocus: _nameFocus,
+              child: SafeArea(
+                left: false,
+                top: false,
+                child: CallbackShortcuts(
+                  bindings: {
+                    const SingleActivator(LogicalKeyboardKey.escape):
+                        _treeFocus.requestFocus,
+                  },
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: Inspector(
+                      model: model,
+                      tag: model.selected,
+                      valueFocus: _valueFocus,
+                      nameFocus: _nameFocus,
+                    ),
                   ),
                 ),
               ),
@@ -849,7 +867,7 @@ class HomePageState extends State<HomePage> {
 
   Widget _page(BuildContext context) {
     final model = _model;
-    final wide = MediaQuery.sizeOf(context).width >= _wide;
+    final wide = MediaQuery.sizeOf(context).width >= wideWidth;
     final Widget body;
     if (model == null) {
       body = Welcome(
@@ -889,7 +907,12 @@ class HomePageState extends State<HomePage> {
       },
       child: Scaffold(
         appBar: _bar(model, wide),
+        // Lists and the panel go to the edges of the screen, and keep only what
+        // is in them away from there. The iPhone Duo has the status bar on one
+        // side.
         body: SafeArea(
+          bottom: model == null,
+          right: model == null || !wide,
           child: Stack(
             fit: StackFit.expand,
             children: [
@@ -900,10 +923,12 @@ class HomePageState extends State<HomePage> {
                   child: Center(child: CircularProgressIndicator()),
                 ),
               if (_services?.arrivals.firstOrNull case final arrival?)
-                ArrivalCard(
-                  arrival: arrival,
-                  onOpen: () => _openArrival(arrival),
-                  onDismiss: () => _services!.putAway(arrival),
+                SafeArea(
+                  child: ArrivalCard(
+                    arrival: arrival,
+                    onOpen: () => _openArrival(arrival),
+                    onDismiss: () => _services!.putAway(arrival),
+                  ),
                 ),
               if (_dropping) const _DropHint(),
             ],

@@ -70,7 +70,9 @@ class FolderView extends StatelessWidget {
                   // Each folder remembers where it was scrolled to.
                   key: PageStorageKey(identityHashCode(folder)),
                   // The last line stays clear of the add button.
-                  padding: const EdgeInsets.only(bottom: 88),
+                  padding: EdgeInsets.only(
+                    bottom: 88 + MediaQuery.paddingOf(context).bottom,
+                  ),
                   itemCount: children.length,
                   itemBuilder: (context, index) {
                     final tag = children[index];

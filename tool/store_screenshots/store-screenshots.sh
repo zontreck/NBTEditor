@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Takes the pictures for the App Store and Google Play, and saves them in
+# store/, in the sizes that both ask for.
+#
+#   tool/store_screenshots/store-screenshots.sh ios <simulator> <folder> [display]
+#   tool/store_screenshots/store-screenshots.sh android <serial> <folder> <width>x<height> <density>
+#
+# `ios` needs the simulator to run, `android` an emulator. The first one of
+# each builds the app; BUILD=false uses the last build again. Needs ffmpeg.
+#
+#   ... ios "iPhone 18 Pro Max" iphone-6.9
+#   ... ios "iPhone 18 Pro" iphone-6.3
+#   ... ios "iPad Pro 13-inch (M5)" ipad-13
+#   ... ios "iPhone Duo" iphone-duo-inner 3    # opened, by hand
+#   ... ios "iPhone Duo" iphone-duo-outer 1    # closed, by hand
+#   ... android emulator-5554 phone 1080x1920 420
+#   ... android emulator-5554 tablet-7 1200x1920 320
+#
+# What is on the pictures: main.dart next to this.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+
+system="${1:?ios or android}" device="${2:?which device}" folder="${3:?which folder}"
+app=com.zontreck.nbtedit
+target=tool/store_screenshots/main.dart
+scenes=(1-tree 2-value 3-search 4-text 5-devices 6-dark)
+out="store/$system/$folder"
+rm -rf "$out"
+mkdir -p "$out"
+raw="$(mktemp -d)"
+trap 'rm -rf "$raw"' EXIT
+
+# Neither store takes pictures with an alpha channel.
+save() { ffmpeg -v error -y -i "$raw/$1.png" -pix_fmt rgb24 "$out/$1.png"; }
+
+if [ "$system" = ios ]; then
+  display="${4:-}"
+  if [ "${BUILD:-true}" = true ]; then
+    flutter build ios --simulator --debug -t "$target"
+  fi
+  xcrun simctl install "$device" build/ios/iphonesimulator/Runner.app
+  xcrun simctl status_bar "$device" override --time 9:41 --batteryState discharging \
+    --batteryLevel 100 --wifiBars 3 --cellularBars 4
+  for scene in "${scenes[@]}"; do
+    xcrun simctl launch --terminate-running-process "$device" $app -scene "$scene" >/dev/null
+    sleep "${WAIT:-12}"
+    xcrun simctl io "$device" screenshot ${display:+--display="$display"} "$raw/$scene.png" 2>/dev/null
+    save "$scene"
+  done
+  xcrun simctl terminate "$device" $app
+  xcrun simctl status_bar "$device" clear
+else
+  size="${4:?width x height}" density="${5:?density}"
+  adb() { "${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb" -s "$device" "$@"; }
+  if [ "${BUILD:-true}" = true ]; then
+    flutter build apk --debug -t "$target"
+  fi
+  adb install -r build/app/outputs/flutter-apk/app-debug.apk >/dev/null
+  adb shell wm size "$size"
+  adb shell wm density "$density"
+  adb shell settings put system accelerometer_rotation 0
+  # A tidy status bar.
+  adb shell settings put global sysui_demo_allowed 1
+  demo() { adb shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null; }
+  sleep 4
+  demo enter
+  demo clock -e hhmm 0941
+  demo battery -e level 100 -e plugged false
+  demo network -e wifi show -e level 4 -e fully true
+  demo notifications -e visible false
+  for scene in "${scenes[@]}"; do
+    adb shell am force-stop $app
+    adb shell am start -n $app/.MainActivity --es route "/$scene" >/dev/null
+    sleep "${WAIT:-14}"
+    adb exec-out screencap -p > "$raw/$scene.png"
+    save "$scene"
+  done
+  demo exit
+  adb shell am force-stop $app
+  adb shell wm size reset
+  adb shell wm density reset
+fi
+ls "$out"

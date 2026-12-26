@@ -167,6 +167,7 @@ class _SnbtPageState extends State<SnbtPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final edges = MediaQuery.paddingOf(context);
     final meta = usesCommandKey;
     return PopScope(
       canPop: !_isChanged,
@@ -223,12 +224,20 @@ class _SnbtPageState extends State<SnbtPage> {
                     ),
                   ),
                 )
+              // The colors go to the edges, and what is in them doesn't.
               : SafeArea(
+                  right: false,
+                  bottom: false,
                   child: Column(
                     children: [
                       if (_finding)
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 8, 8),
+                          padding: EdgeInsets.fromLTRB(
+                            16,
+                            0,
+                            8 + edges.right,
+                            8,
+                          ),
                           child: Row(
                             children: [
                               Expanded(
@@ -276,9 +285,10 @@ class _SnbtPageState extends State<SnbtPage> {
                               height: 1.45,
                               color: colors.onSurface,
                             ),
-                            decoration: const InputDecoration(
+                            decoration: InputDecoration(
                               border: InputBorder.none,
-                              contentPadding: EdgeInsets.all(16),
+                              contentPadding: const EdgeInsets.all(16)
+                                  .copyWith(right: 16 + edges.right),
                             ),
                           ),
                         ),
@@ -288,7 +298,12 @@ class _SnbtPageState extends State<SnbtPage> {
                             ? colors.surfaceContainer
                             : colors.errorContainer,
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          padding: EdgeInsets.fromLTRB(
+                            16,
+                            0,
+                            16 + edges.right,
+                            edges.bottom,
+                          ),
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(minHeight: 40),
                             child: Row(
