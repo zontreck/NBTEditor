@@ -35,9 +35,11 @@ Values
 Options
   --compact          get: print on one line
   --dry-run          set, add, remove: say what would change, write nothing
-  --format <format>  convert: nbt, nbt-uncompressed, bedrock, bedrock-level or
-                     snbt. Default: snbt for a new file that ends in .snbt,
-                     otherwise what the file is, or nbt if it is snbt
+  --format <format>  convert: nbt, bedrock, bedrock-level or snbt. Default: snbt
+                     for a new file that ends in .snbt, otherwise what the file
+                     is, or nbt if it is snbt
+  --compression <c>  convert: none, gzip or zlib. Default: gzip for nbt and none
+                     for bedrock, or what the file has without --format
   --force            convert: replace the new file if it exists
 
 edit uses the editor in VISUAL or EDITOR, such as "code --wait".
@@ -45,7 +47,6 @@ edit uses the editor in VISUAL or EDITOR, such as "code --wait".
 
 const _formats = {
   'nbt': NbtFormat.java,
-  'nbt-uncompressed': NbtFormat(NbtEncoding.java),
   'bedrock': NbtFormat(NbtEncoding.bedrock),
   'bedrock-level': NbtFormat(NbtEncoding.bedrock, bedrockVersion: 10),
   'snbt': NbtFormat.snbt,
@@ -57,7 +58,7 @@ const _commands = {
   'set': (3, 3, {'dry-run'}),
   'add': (3, 3, {'dry-run'}),
   'remove': (2, 2, {'dry-run'}),
-  'convert': (2, 2, {'format', 'force'}),
+  'convert': (2, 2, {'format', 'compression', 'force'}),
   'edit': (1, 2, <String>{}),
 };
 
@@ -124,7 +125,7 @@ class _Cli {
       }
       final equals = arg.indexOf('=');
       final name = arg.substring(2, equals < 0 ? null : equals);
-      if (name != 'format') {
+      if (name != 'format' && name != 'compression') {
         if (equals >= 0) {
           throw _Problem('--$name takes no value', usage: true);
         }
@@ -134,7 +135,7 @@ class _Cli {
       } else if (++i < args.length) {
         options[name] = args[i];
       } else {
-        throw const _Problem('--format needs a value', usage: true);
+        throw _Problem('--$name needs a value', usage: true);
       }
     }
 
@@ -352,17 +353,35 @@ class _Cli {
         usage: true,
       );
     }
+    final packing = options['compression'];
+    final compression = NbtCompression.values.asNameMap()[packing];
+    if (packing != null && compression == null) {
+      throw const _Problem(
+        'Unknown compression. Use one of: none, gzip, zlib',
+        usage: true,
+      );
+    }
     if (File(target).existsSync() && !options.containsKey('force')) {
       throw _Problem('$target already exists. Replace it with --force');
     }
     final document = await _read(file);
-    final format =
+    var format =
         _formats[wanted] ??
         (target.toLowerCase().endsWith('.snbt')
             ? NbtFormat.snbt
             : document.format.encoding == NbtEncoding.snbt
             ? NbtFormat.java
             : document.format);
+    if (compression != null) {
+      if (format.encoding == NbtEncoding.snbt) {
+        throw const _Problem('SNBT is text, and never compressed', usage: true);
+      }
+      format = NbtFormat(
+        format.encoding,
+        compression: compression,
+        bedrockVersion: format.bedrockVersion,
+      );
+    }
     if (document.extraBytes > 0) {
       err.writeln(
         'Left out ${document.extraBytes} bytes after the NBT data of $file',

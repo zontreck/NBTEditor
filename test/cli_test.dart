@@ -151,6 +151,31 @@ void main() {
     );
   });
 
+  test('convert compresses as told', () async {
+    final to = '${directory.path}/b.dat';
+    for (final format in ['nbt', 'bedrock']) {
+      for (final compression in NbtCompression.values) {
+        await ok([
+          'convert',
+          file,
+          to,
+          '--force',
+          '--format=$format',
+          '--compression=${compression.name}',
+        ]);
+        expect(
+          NbtDocument.decode(File(to).readAsBytesSync()).format.compression,
+          compression,
+        );
+        expect(await contents(to), await contents());
+      }
+    }
+    final text = '${directory.path}/b.snbt';
+    expect((await run(['convert', file, text, '--compression=gzip'])).$1, 2);
+    expect((await run(['convert', file, text, '--compression=rar'])).$1, 2);
+    expect(File(text).existsSync(), false);
+  });
+
   group('edit', () {
     Future<bool> Function(String) typing(List<String> drafts) => (path) async {
       File(path).writeAsStringSync(drafts.removeAt(0));

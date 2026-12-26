@@ -24,23 +24,28 @@ class _FormatDialog extends StatefulWidget {
 
 class _FormatDialogState extends State<_FormatDialog> {
   late var _encoding = widget.current.encoding;
-  late var _compression = _encoding == NbtEncoding.snbt
-      ? NbtCompression.gzip
-      : widget.current.compression;
+
+  /// What the user chose, or null to go with what is usual.
+  NbtCompression? _chosen;
   late var _levelDat = widget.current.bedrockVersion != null;
 
-  NbtFormat get _format => switch (_encoding) {
-    NbtEncoding.snbt => NbtFormat.snbt,
-    NbtEncoding.java => NbtFormat(NbtEncoding.java, compression: _compression),
-    NbtEncoding.bedrock => NbtFormat(
-      NbtEncoding.bedrock,
-      // Bedrock does not compress its files.
-      compression: widget.current.encoding == NbtEncoding.bedrock
+  NbtCompression get _compression =>
+      _chosen ??
+      (_encoding == widget.current.encoding
           ? widget.current.compression
-          : NbtCompression.none,
-      bedrockVersion: _levelDat ? widget.current.bedrockVersion ?? 10 : null,
-    ),
-  };
+          : _encoding == NbtEncoding.java
+          ? NbtCompression.gzip
+          : NbtCompression.none);
+
+  NbtFormat get _format => _encoding == NbtEncoding.snbt
+      ? NbtFormat.snbt
+      : NbtFormat(
+          _encoding,
+          compression: _compression,
+          bedrockVersion: _encoding == NbtEncoding.bedrock && _levelDat
+              ? widget.current.bedrockVersion ?? 10
+              : null,
+        );
 
   @override
   Widget build(BuildContext context) => AlertDialog(
@@ -80,27 +85,50 @@ class _FormatDialogState extends State<_FormatDialog> {
               ],
             ),
           ),
-          if (_encoding == NbtEncoding.java) ...[
+          if (_encoding != NbtEncoding.snbt) ...[
             const Divider(),
-            SwitchListTile(
-              title: const Text('Compress'),
-              subtitle: Text(
-                _compression == NbtCompression.zlib
-                    ? 'With ZLib, as this file was'
-                    : 'With GZip, as most NBT files are',
-              ),
-              value: _compression != NbtCompression.none,
-              onChanged: (on) => setState(
-                () => _compression = !on
-                    ? NbtCompression.none
-                    : widget.current.compression == NbtCompression.zlib
-                    ? NbtCompression.zlib
-                    : NbtCompression.gzip,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Compression',
+                    style: Theme.of(context).textTheme.bodyLarge,
+                  ),
+                  const SizedBox(height: 8),
+                  SegmentedButton<NbtCompression>(
+                    showSelectedIcon: false,
+                    segments: const [
+                      ButtonSegment(
+                        value: NbtCompression.none,
+                        label: Text('None'),
+                      ),
+                      ButtonSegment(
+                        value: NbtCompression.gzip,
+                        label: Text('GZip'),
+                      ),
+                      ButtonSegment(
+                        value: NbtCompression.zlib,
+                        label: Text('ZLib'),
+                      ),
+                    ],
+                    selected: {_compression},
+                    onSelectionChanged: (chosen) =>
+                        setState(() => _chosen = chosen.single),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    _encoding == NbtEncoding.java
+                        ? 'Most programs expect GZip'
+                        : 'Minecraft: Bedrock Edition expects none',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
               ),
             ),
           ],
           if (_encoding == NbtEncoding.bedrock) ...[
-            const Divider(),
             SwitchListTile(
               title: const Text('This is a level.dat'),
               subtitle: const Text('Adds the header that only that file has'),

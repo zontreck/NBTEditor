@@ -240,6 +240,35 @@ void main() {
     expect(line('a   2'), findsOneWidget);
   });
 
+  testWidgets('the compression can be chosen', (tester) async {
+    for (final size in [wide, phone]) {
+      final model = await open(tester, size);
+      Future<void> choose(List<String> labels) async {
+        await tester.tap(find.byTooltip('Menu'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('File format…'));
+        await tester.pumpAndSettle();
+        for (final label in [...labels, 'Use this']) {
+          await tester.ensureVisible(find.text(label));
+          await tester.tap(find.text(label));
+          await tester.pumpAndSettle();
+        }
+      }
+
+      await choose(['None']);
+      expect(model.format, const NbtFormat(NbtEncoding.java));
+      // Nothing is usual for Bedrock.
+      await choose(['Bedrock NBT']);
+      expect(model.format, const NbtFormat(NbtEncoding.bedrock));
+      await choose(['ZLib']);
+      expect(model.format.compression, NbtCompression.zlib);
+      await choose(['Stringified NBT (SNBT)']);
+      expect(model.format, NbtFormat.snbt);
+      await choose(['NBT']);
+      expect(model.format, NbtFormat.java);
+    }
+  });
+
   testWidgets('menus fit', (tester) async {
     for (final size in [wide, phone]) {
       await open(tester, size);
