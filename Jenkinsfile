@@ -6,8 +6,9 @@
 //             and the GTK 3 headers (libgtk-3-dev).
 //   macos   - the macOS and iOS apps. Needs Flutter and Xcode. CocoaPods is not
 //             used: every plugin comes through Swift Package Manager.
-//   windows - the Windows app and its installer. Needs Flutter, Visual Studio's
-//             C++ tools and Inno Setup (iscc in the path).
+//   windows - the Windows app and its installer. Needs Flutter and Visual
+//             Studio's C++ tools. Inno Setup is downloaded from nuget.org
+//             by tool/windows-installer.ps1.
 //             Tick SKIP_WINDOWS to leave it out while that agent is offline.
 //
 // Artifacts:

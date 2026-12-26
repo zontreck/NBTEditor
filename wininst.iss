@@ -2,7 +2,7 @@
 ; SEE THE DOCUMENTATION FOR DETAILS ON CREATING INNO SETUP SCRIPT FILES!
 
 #define MyAppName "NBT Editor"
-; Jenkins and compile.bat pass the real one: iscc /DMyAppVersion=1.2.3+45
+; tool\windows-installer.ps1 passes the real one: iscc /DMyAppVersion=1.2.3+45
 #ifndef MyAppVersion
   #define MyAppVersion "0.0.0"
 #endif

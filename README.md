@@ -45,8 +45,8 @@ its own format again. `nbteditor-cli help` explains the rest.
 Install Flutter, then run `flutter pub get` and `flutter run`.
 
 - Linux, Android and web: `./compile.sh`
-- Windows, with an installer: `compile.bat`. Needs Inno Setup, with `iscc` in the
-  path
+- Windows, with an installer: `compile.bat`. It downloads Inno Setup by
+  itself
 - macOS: `flutter build macos`. `tool/macos-sign.sh` signs and notarizes it, and
   `tool/macos-app-store.sh` makes the package for the Mac App Store
 - iOS: `tool/ios-app-store.sh` makes the package for the App Store
