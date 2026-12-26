@@ -88,7 +88,7 @@ pipeline {
     agent none
 
     options {
-        buildDiscarder(logRotator(numToKeepStr: '20', artifactNumToKeepStr: '5'))
+        buildDiscarder(logRotator(numToKeepStr: '5'))
         disableConcurrentBuilds()
         // Long enough for Windows; the other stages have shorter limits.
         timeout(time: 10, unit: 'HOURS')
