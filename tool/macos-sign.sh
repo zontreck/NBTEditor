@@ -9,6 +9,10 @@
 #                         `security find-identity -v -p codesigning`: its
 #                         name, part of it, or its SHA-1.
 #                         Default: "Developer ID Application"
+#   MACOS_PROVISION_PROFILE  a "Developer ID" provisioning profile for the app
+#                         (developer.apple.com > Profiles) that includes
+#                         iCloud. With it, <entitlements> may ask for iCloud;
+#                         macOS doesn't open an app that does without one.
 #   MACOS_NOTARIZE        "true" to notarize and staple after signing.
 #                         Default: sign only. Apple limits notarizations per
 #                         day, so CI does it only on main (unless
@@ -79,6 +83,25 @@ if [ -d "$app/Contents/Frameworks" ]; then
     done
   find "$app/Contents/Frameworks" -depth -name '*.framework' -print0 |
     while IFS= read -r -d '' item; do sign "$item"; done
+fi
+if [ -n "${MACOS_PROVISION_PROFILE:-}" ]; then
+  [ -f "$MACOS_PROVISION_PROFILE" ] || { echo "ERROR: there is no $MACOS_PROVISION_PROFILE" >&2; exit 1; }
+  cp "$MACOS_PROVISION_PROFILE" "$app/Contents/embedded.provisionprofile"
+  # macOS compares the signature with the profile by these.
+  work="$(mktemp -d)"
+  trap 'rm -rf "$work"' EXIT
+  security cms -D -i "$MACOS_PROVISION_PROFILE" -o "$work/profile.plist"
+  cp "${entitlements:?A profile needs entitlements that make use of it}" "$work/app.entitlements"
+  entitlements="$work/app.entitlements"
+  buddy=/usr/libexec/PlistBuddy
+  for key in com.apple.application-identifier com.apple.developer.team-identifier; do
+    value="$($buddy -c "Print :Entitlements:$key" "$work/profile.plist")"
+    $buddy -c "Add :$key string $value" "$entitlements"
+  done
+  $buddy -c "Add :com.apple.developer.icloud-container-environment string Production" "$entitlements"
+elif [ -n "$entitlements" ] && grep -q com.apple.developer. "$entitlements"; then
+  echo "ERROR: $entitlements needs MACOS_PROVISION_PROFILE" >&2
+  exit 1
 fi
 if [ -n "$entitlements" ]; then
   sign --entitlements "$entitlements" "$app"

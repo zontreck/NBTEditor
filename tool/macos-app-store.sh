@@ -9,6 +9,9 @@
 # signed it for the store. tool/macos-sign.sh makes that one. Apps for the
 # store are never notarized; Apple checks them after the upload instead.
 #
+# This edition sells the subscription, and takes no license keys, since Apple
+# wants everything that unlocks an app to be bought through the store.
+#
 # Signing is automatic: Xcode uses the certificates and the Apple account of the
 # user running this. What is missing it makes: it registers the app's identifier
 # with the team, creates or renews the store provisioning profile, and signs the
@@ -38,15 +41,19 @@ mkdir -p "$out"
 
 # Writes the version and build number for Xcode.
 number="$(tool/build-number.sh)"
-flutter build macos --release --config-only --build-number="$number"
+flutter build macos --release --config-only --build-number="$number" \
+  --dart-define=MAC_APP_STORE=true
 
-# The archive is signed to run locally, keeping its entitlements. The export
-# then replaces that signature with the store's.
+# iCloud needs a provisioning profile, so the archive is signed for development.
+# The export then replaces that signature with the store's.
 xcodebuild archive -quiet \
   -workspace macos/Runner.xcworkspace -scheme Runner -configuration Release \
   -destination 'generic/platform=macOS' \
   -derivedDataPath build/macos \
-  -archivePath "$out/NBTEditor.xcarchive"
+  -archivePath "$out/NBTEditor.xcarchive" \
+  -allowProvisioningUpdates \
+  DEVELOPMENT_TEAM="$team" CODE_SIGN_IDENTITY='Apple Development' \
+  RUNNER_ENTITLEMENTS=Runner/AppStore.entitlements
 
 cat > "$out/ExportOptions.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -59,6 +66,8 @@ cat > "$out/ExportOptions.plist" <<PLIST
 	<string>export</string>
 	<key>signingStyle</key>
 	<string>automatic</string>
+	<key>iCloudContainerEnvironment</key>
+	<string>Production</string>
 	<key>teamID</key>
 	<string>$team</string>
 	<key>manageAppVersionAndBuildNumber</key>
@@ -94,6 +103,10 @@ codesign -d --entitlements "$out/entitlements.plist" --xml "$app" 2>/dev/null
 entitlement() { /usr/libexec/PlistBuddy -c "Print :$1" "$out/entitlements.plist" 2>/dev/null || true; }
 [ "$(entitlement com.apple.security.app-sandbox)" = true ] ||
   fail "The app isn't sandboxed, which the Mac App Store requires."
+[ "$(entitlement com.apple.security.network.client)" = true ] ||
+  fail "The app isn't allowed to use the network."
+[ "$(entitlement com.apple.developer.icloud-container-identifiers:0)" = iCloud.com.zontreck.nbtedit ] ||
+  fail "The app's signature doesn't allow iCloud. Turn on iCloud Documents with the container iCloud.com.zontreck.nbtedit for its identifier at developer.apple.com."
 info() { /usr/libexec/PlistBuddy -c "Print :$1" "$app/Contents/Info.plist" 2>/dev/null || true; }
 [ "$(entitlement com.apple.application-identifier)" = "$team.$(info CFBundleIdentifier)" ] ||
   fail "The app's signature doesn't carry its identifier."

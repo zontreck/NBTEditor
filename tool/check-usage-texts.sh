@@ -29,6 +29,14 @@ needs() {
   done
 }
 
+# Libraries reach the local network in many ways, so go by what the app says it
+# looks for there.
+if [ -n "$(plutil -extract NSBonjourServices raw -o - "$plist" 2>/dev/null)" ] &&
+  [ -z "$(plutil -extract NSLocalNetworkUsageDescription raw -o - "$plist" 2>/dev/null)" ]; then
+  echo "ERROR: $plist needs NSLocalNetworkUsageDescription, because of NSBonjourServices" >&2
+  missing=1
+fi
+
 while IFS= read -r -d '' file; do
   file -b "$file" | grep -q Mach-O || continue
   checked=$((checked + 1))

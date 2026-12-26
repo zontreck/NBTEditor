@@ -10,6 +10,8 @@ class Welcome extends StatelessWidget {
     required this.onNew,
     required this.onExample,
     required this.canDrop,
+    this.onICloud,
+    this.canSend = false,
   });
   final VoidCallback onOpen;
   final VoidCallback onNew;
@@ -18,10 +20,19 @@ class Welcome extends StatelessWidget {
   /// Whether files can be dragged here.
   final bool canDrop;
 
+  /// Opens a file from iCloud, where there is one.
+  final VoidCallback? onICloud;
+
+  /// Whether there is a way to send files to other devices.
+  final bool canSend;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
+    final stay = canSend
+        ? 'Files stay on your device unless you send them somewhere.'
+        : 'Files never leave your device.';
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
@@ -67,6 +78,17 @@ class Welcome extends StatelessWidget {
                 icon: const Icon(Icons.add_rounded),
                 label: const Text('Start a new one'),
               ),
+              if (onICloud != null) ...[
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(52),
+                  ),
+                  onPressed: onICloud,
+                  icon: const Icon(Icons.cloud_outlined),
+                  label: const Text('Open from iCloud'),
+                ),
+              ],
               const SizedBox(height: 8),
               TextButton(
                 onPressed: onExample,
@@ -76,9 +98,8 @@ class Welcome extends StatelessWidget {
               Text(
                 canDrop
                     ? 'You can also drop a file anywhere in this window, or '
-                          'press ${shortcut('O')}. Files never leave your '
-                          'device.'
-                    : 'Files never leave your device.',
+                          'press ${shortcut('O')}. $stay'
+                    : stay,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodySmall?.copyWith(color: muted),
               ),

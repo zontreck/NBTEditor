@@ -3,11 +3,12 @@
 // Agents (by label):
 //   linux   - analysis and tests, and the Linux, web and Android apps. Needs
 //             Flutter, the Android SDK, a JDK, clang, cmake, ninja, pkg-config
-//             and the GTK 3 headers (libgtk-3-dev).
+//             and the GTK 3 and libsecret headers (libgtk-3-dev,
+//             libsecret-1-dev).
 //   macos   - the macOS and iOS apps. Needs Flutter and Xcode. CocoaPods is not
 //             used: every plugin comes through Swift Package Manager.
 //   windows - the Windows app and its installer. Needs Flutter and Visual
-//             Studio's C++ tools. Inno Setup is downloaded from nuget.org
+//             Studio's C++ tools with ATL. Inno Setup is downloaded from nuget.org
 //             by tool/windows-installer.ps1.
 //             Tick SKIP_WINDOWS to leave it out while that agent is offline.
 //
@@ -37,6 +38,11 @@
 // Apple has not finished in time. Other branches are signed when the
 // certificate is there, never notarized. It uses notarytool credentials saved
 // on the agent as "ci-notary"; see tool/macos-sign.sh.
+//
+// iCloud: the App Store packages always have it, for which the app's identifier
+// needs iCloud Documents with the container iCloud.com.zontreck.nbtedit.
+// nbt-editor-macos.zip only has it when MACOS_PROVISION_PROFILE, set on the
+// macos agent, is the path of a "Developer ID" provisioning profile with it.
 //
 // Signing for Android: with the key that /key.properties on the linux agent
 // names. Its storeFile has to be an absolute path. Without that file the debug
@@ -175,7 +181,9 @@ pipeline {
                                 number="$(tool/build-number.sh)"
                                 flutter build macos --release --build-number="$number"
                                 app="build/macos/Build/Products/Release/NBT Editor.app"
-                                tool/macos-sign.sh "$app" macos/Runner/Release.entitlements
+                                entitlements=Release
+                                [ -z "${MACOS_PROVISION_PROFILE:-}" ] || entitlements=AppStore
+                                tool/macos-sign.sh "$app" "macos/Runner/$entitlements.entitlements"
                                 ditto -c -k --keepParent "$app" nbt-editor-macos.zip
                             '''
                             archiveArtifacts artifacts: 'nbt-editor-macos.zip', fingerprint: true

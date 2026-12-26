@@ -1,2 +1,6 @@
 #include "../../Flutter/Flutter-Release.xcconfig"
 #include "Warnings.xcconfig"
+
+// tool/macos-app-store.sh names AppStore.entitlements instead, which has what
+// only works with a provisioning profile.
+RUNNER_ENTITLEMENTS = Runner/Release.entitlements

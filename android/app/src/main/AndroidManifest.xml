@@ -1,5 +1,20 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Astara accounts, licenses and Astara Sync. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <!-- Finding this account's other devices on the same network, and
+         exchanging files with them. Since Android 17, MainActivity asks. -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"/>
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK"/>
+    <!-- Subscriptions through Google Play. -->
+    <uses-permission android:name="com.android.vending.BILLING"/>
+
+    <!-- No backups: what is kept is encrypted with a key that never leaves the
+         device, so it would be useless on another one. -->
     <application
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:label="NBT Editor"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

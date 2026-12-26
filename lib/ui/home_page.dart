@@ -10,18 +10,24 @@ import 'package:libac_dart/nbt/SnbtIo.dart';
 import 'package:libac_dart/nbt/Tag.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../astara/access.dart';
+import '../astara/arrival.dart';
+import '../astara/config.dart' as config;
+import '../astara/services.dart';
 import '../example.dart';
 import '../files/documents.dart';
 import '../files/platform.dart' as platform;
 import '../model/editor_model.dart';
 import '../model/tag_values.dart';
 import '../version.dart';
+import 'account.dart';
 import 'common.dart';
 import 'folder_view.dart';
 import 'inspector.dart';
 import 'save_dialog.dart';
 import 'search_results.dart';
 import 'tag_actions.dart';
+import 'transfer.dart';
 import 'tree_view.dart';
 import 'welcome.dart';
 
@@ -32,10 +38,12 @@ class HomePage extends StatefulWidget {
   const HomePage({
     super.key,
     this.openAtStart,
+    this.services,
     required this.theme,
     required this.onTheme,
   });
   final String? openAtStart;
+  final Future<AstaraServices>? services;
   final ThemeMode theme;
   final ValueChanged<ThemeMode> onTheme;
 
@@ -59,6 +67,12 @@ class HomePageState extends State<HomePage> {
   final _nameFocus = FocusNode(debugLabel: 'name');
   late final AppLifecycleListener _lifecycle;
 
+  AstaraServices? _services;
+
+  /// Whether the editor may be used.
+  bool get _isLocked =>
+      widget.services != null && !(_services?.access.isUnlocked ?? false);
+
   /// How wide the panel next to the tree is.
   double _panel = 360;
 
@@ -70,6 +84,10 @@ class HomePageState extends State<HomePage> {
           await _mayClose() ? AppExitResponse.exit : AppExitResponse.cancel,
     );
     platform.warnBeforeLeaving(() => _model?.isDirty ?? false);
+    widget.services?.then((services) {
+      if (!mounted) return services.dispose();
+      setState(() => _services = services..addListener(_servicesChanged));
+    });
     if (widget.openAtStart case final path?) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _openPath(path));
     }
@@ -77,6 +95,9 @@ class HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
+    _services
+      ?..removeListener(_servicesChanged)
+      ..dispose();
     _lifecycle.dispose();
     _queryDelay?.cancel();
     _search.dispose();
@@ -87,6 +108,105 @@ class HomePageState extends State<HomePage> {
     _model?.dispose();
     super.dispose();
   }
+
+  void _servicesChanged() => setState(() {});
+
+  // The account and other devices
+
+  void _account() => Navigator.push(
+    context,
+    MaterialPageRoute<void>(
+      builder: (_) => AccountPage(access: _services!.access),
+    ),
+  );
+
+  void _transfer() {
+    final model = _model!;
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => TransferPage(
+          services: _services!,
+          model: model,
+          encode: () => _encode(model, model.format),
+          onAccount: _account,
+          onICloud: () => _saveToICloud(model),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openArrival(Arrival arrival) async {
+    if (_busy || !await _mayClose()) return;
+    setState(() => _busy = true);
+    try {
+      final parcel = await arrival.load();
+      final document = await readDocument(parcel.name, parcel.bytes);
+      if (!mounted) return;
+      show(EditorModel(document, fileName: parcel.name, isSaved: false));
+      _services!.putAway(arrival);
+    } catch (e) {
+      if (mounted) _showProblem('${arrival.name} can’t be opened', '$e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _openFromICloud() async {
+    if (_busy || !await _mayClose() || !mounted) return;
+    final name = await pickFromICloud(context, _services!);
+    if (name == null) return;
+    await _load(
+      name,
+      () => _services!.icloud.read(name),
+      null,
+      cloudName: name,
+    );
+  }
+
+  Future<bool> _saveToICloud(EditorModel model) async {
+    final name = model.cloudName ?? fileNameFor(model.fileName, model.format);
+    final bytes = _encode(model, model.format);
+    if (bytes == null) return false;
+    try {
+      if (model.cloudName == null &&
+          (await _services!.icloud.files()).any((f) => f.name == name)) {
+        if (!mounted || !await _confirmReplace(name)) return false;
+      }
+      await _services!.icloud.write(name, bytes);
+    } catch (e) {
+      final text = e is PlatformException ? e.message ?? '$e' : '$e';
+      if (mounted) _showProblem('$name can’t be saved to iCloud', text);
+      return false;
+    }
+    model
+      ..cloudName = name
+      ..fileName = name
+      ..path = null
+      ..markSaved();
+    if (mounted) showMessage(context, 'Saved $name to iCloud');
+    return true;
+  }
+
+  Future<bool> _confirmReplace(String name) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text('Replace $name?'),
+          content: const Text('There is a file with this name in iCloud.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Replace'),
+            ),
+          ],
+        ),
+      ) ??
+      false;
 
   // Files
 
@@ -145,13 +265,16 @@ class HomePageState extends State<HomePage> {
   Future<void> _load(
     String name,
     Future<Uint8List> Function() read,
-    String? path,
-  ) async {
+    String? path, {
+    String? cloudName,
+  }) async {
     setState(() => _busy = true);
     try {
       final document = await readDocument(name, await read());
       if (!mounted) return;
-      show(EditorModel(document, fileName: name, path: path));
+      show(
+        EditorModel(document, fileName: name, path: path, cloudName: cloudName),
+      );
       if (document.extraBytes > 0) {
         _showProblem(
           'There is more in this file',
@@ -174,6 +297,7 @@ class HomePageState extends State<HomePage> {
   Future<bool> _save() async {
     final model = _model;
     if (model == null || _busy) return false;
+    if (model.cloudName != null) return _saveToICloud(model);
     final path = model.path;
     if (path == null) {
       // Where there are no paths, the format is only asked for in Save as.
@@ -231,8 +355,10 @@ class HomePageState extends State<HomePage> {
       if (mounted) _showProblem('This can’t be saved', '$e');
       return false;
     }
-    model.format = format;
-    model.markSaved();
+    model
+      ..format = format
+      ..cloudName = null
+      ..markSaved();
     if (mounted) {
       showMessage(
         context,
@@ -415,9 +541,13 @@ class HomePageState extends State<HomePage> {
       item('New', Icons.note_add_outlined, _new),
       if (!wide || model == null)
         item('Open…', Icons.folder_open_rounded, _open),
+      if (_services?.hasICloud ?? false)
+        item('Open from iCloud…', Icons.cloud_outlined, _openFromICloud),
       if (model != null) ...[
         item('Save as…', Icons.save_as_outlined, _saveAs),
         item('File format…', Icons.tune_rounded, _changeFormat),
+        if (_services != null)
+          item('Continue on another device…', Icons.devices_rounded, _transfer),
         const PopupMenuDivider(),
         if (!wide)
           item('Redo', Icons.redo_rounded, model.redo, enabled: model.canRedo),
@@ -463,6 +593,8 @@ class HomePageState extends State<HomePage> {
           child: Text(label),
         ),
       const PopupMenuDivider(),
+      if (_services != null)
+        item('Astara account', Icons.account_circle_outlined, _account),
       item('About NBT Editor', Icons.info_outline_rounded, _about),
     ];
   }
@@ -509,10 +641,23 @@ class HomePageState extends State<HomePage> {
     },
   );
 
+  List<Widget> _demo() => [
+    if (_services?.access case final access?
+        when access.state == AccessState.demo)
+      Padding(
+        padding: const EdgeInsets.only(right: 8),
+        child: DemoChip(access: access, onTap: _account),
+      ),
+  ];
+
   PreferredSizeWidget _bar(EditorModel? model, bool wide) {
     if (model == null) {
       return AppBar(
-        actions: [_menuButton(null, wide), const SizedBox(width: 4)],
+        actions: [
+          ..._demo(),
+          _menuButton(null, wide),
+          const SizedBox(width: 4),
+        ],
       );
     }
     final undo = IconButton(
@@ -543,6 +688,7 @@ class HomePageState extends State<HomePage> {
           '${titleOf(model.folder, fileName: model.fileName)}',
         ),
         actions: [
+          ..._demo(),
           IconButton(
             tooltip: 'Search',
             onPressed: _startSearch,
@@ -592,6 +738,7 @@ class HomePageState extends State<HomePage> {
         ],
       ),
       actions: [
+        ..._demo(),
         SizedBox(width: 260, child: _searchField()),
         const SizedBox(width: 8),
         undo,
@@ -607,6 +754,12 @@ class HomePageState extends State<HomePage> {
           onPressed: _open,
           icon: const Icon(Icons.folder_open_rounded),
         ),
+        if (_services != null)
+          IconButton(
+            tooltip: 'Continue on another device',
+            onPressed: _transfer,
+            icon: const Icon(Icons.devices_rounded),
+          ),
         const SizedBox(width: 4),
         Tooltip(
           message: shortcut('S'),
@@ -704,6 +857,8 @@ class HomePageState extends State<HomePage> {
         onNew: _new,
         onExample: _example,
         canDrop: platform.hasPaths || kIsWeb && wide,
+        onICloud: (_services?.hasICloud ?? false) ? _openFromICloud : null,
+        canSend: _services != null,
       );
     } else if (wide) {
       body = _wideBody(model);
@@ -744,6 +899,12 @@ class HomePageState extends State<HomePage> {
                   color: Colors.black38,
                   child: Center(child: CircularProgressIndicator()),
                 ),
+              if (_services?.arrivals.firstOrNull case final arrival?)
+                ArrivalCard(
+                  arrival: arrival,
+                  onOpen: () => _openArrival(arrival),
+                  onDismiss: () => _services!.putAway(arrival),
+                ),
               if (_dropping) const _DropHint(),
             ],
           ),
@@ -763,8 +924,39 @@ class HomePageState extends State<HomePage> {
     );
   }
 
+  /// The document stays as it is behind this, and can be saved.
+  Widget _lockPage() {
+    final access = _services?.access;
+    if (access == null) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    final model = _model;
+    return ListenableBuilder(
+      listenable: model ?? const AlwaysStoppedAnimation(0),
+      builder: (context, _) => LockPage(
+        access: access,
+        menu: PopupMenuButton<VoidCallback>(
+          tooltip: 'Menu',
+          icon: const Icon(Icons.more_vert_rounded),
+          onSelected: (action) => action(),
+          itemBuilder: (_) => [
+            PopupMenuItem(value: _account, child: const Text('Astara account')),
+            PopupMenuItem(value: _about, child: const Text('About NBT Editor')),
+          ],
+        ),
+        unsaved: model != null && model.isDirty ? model.fileName : null,
+        onSave: _save,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_isLocked) {
+      final page = _lockPage();
+      if (defaultTargetPlatform != TargetPlatform.macOS) return page;
+      return PlatformMenuBar(menus: _menuBar(null), child: page);
+    }
     final command = usesCommandKey;
     SingleActivator key(LogicalKeyboardKey key, {bool shift = false}) =>
         SingleActivator(key, meta: command, control: !command, shift: shift);
@@ -804,9 +996,10 @@ class HomePageState extends State<HomePage> {
     return page;
   }
 
-  /// The menus at the top of a Mac's screen.
+  /// The menus at the top of a Mac's screen. Without [key], only those that
+  /// have nothing to do with a document.
   List<PlatformMenuItem> _menuBar(
-    SingleActivator Function(LogicalKeyboardKey, {bool shift}) key,
+    SingleActivator Function(LogicalKeyboardKey, {bool shift})? key,
   ) {
     PlatformMenuItem system(PlatformProvidedMenuItemType type) =>
         PlatformProvidedMenuItem(type: type);
@@ -814,7 +1007,26 @@ class HomePageState extends State<HomePage> {
       PlatformMenu(
         label: 'NBT Editor',
         menus: [
-          PlatformMenuItem(label: 'About NBT Editor', onSelected: _about),
+          PlatformMenuItemGroup(
+            members: [
+              PlatformMenuItem(label: 'About NBT Editor', onSelected: _about),
+              if (_services != null)
+                PlatformMenuItem(
+                  label: 'Astara Account…',
+                  onSelected: _account,
+                ),
+            ],
+          ),
+          if (config.supportLinks.isNotEmpty && _services != null)
+            PlatformMenuItemGroup(
+              members: [
+                for (final (name, link) in config.supportLinks)
+                  PlatformMenuItem(
+                    label: 'Support Us on $name',
+                    onSelected: () => openLink(context, link),
+                  ),
+              ],
+            ),
           PlatformMenuItemGroup(
             members: [
               system(PlatformProvidedMenuItemType.hide),
@@ -827,52 +1039,59 @@ class HomePageState extends State<HomePage> {
           ),
         ],
       ),
-      PlatformMenu(
-        label: 'File',
-        menus: [
-          PlatformMenuItem(
-            label: 'New',
-            shortcut: key(LogicalKeyboardKey.keyN),
-            onSelected: _new,
-          ),
-          PlatformMenuItem(
-            label: 'Open…',
-            shortcut: key(LogicalKeyboardKey.keyO),
-            onSelected: _open,
-          ),
-          PlatformMenuItemGroup(
-            members: [
+      if (key != null)
+        PlatformMenu(
+          label: 'File',
+          menus: [
+            PlatformMenuItem(
+              label: 'New',
+              shortcut: key(LogicalKeyboardKey.keyN),
+              onSelected: _new,
+            ),
+            PlatformMenuItem(
+              label: 'Open…',
+              shortcut: key(LogicalKeyboardKey.keyO),
+              onSelected: _open,
+            ),
+            if (_services?.hasICloud ?? false)
               PlatformMenuItem(
-                label: 'Save',
-                shortcut: key(LogicalKeyboardKey.keyS),
-                onSelected: _model == null ? null : _save,
+                label: 'Open from iCloud…',
+                onSelected: _openFromICloud,
               ),
-              PlatformMenuItem(
-                label: 'Save As…',
-                shortcut: key(LogicalKeyboardKey.keyS, shift: true),
-                onSelected: _model == null ? null : _saveAs,
-              ),
-            ],
-          ),
-        ],
-      ),
-      PlatformMenu(
-        label: 'Edit',
-        menus: [
-          PlatformMenuItem(
-            label: 'Undo',
-            onSelected: _model == null ? null : () => _model!.undo(),
-          ),
-          PlatformMenuItem(
-            label: 'Redo',
-            onSelected: _model == null ? null : () => _model!.redo(),
-          ),
-          PlatformMenuItem(
-            label: 'Find',
-            onSelected: _model == null ? null : _startSearch,
-          ),
-        ],
-      ),
+            PlatformMenuItemGroup(
+              members: [
+                PlatformMenuItem(
+                  label: 'Save',
+                  shortcut: key(LogicalKeyboardKey.keyS),
+                  onSelected: _model == null ? null : _save,
+                ),
+                PlatformMenuItem(
+                  label: 'Save As…',
+                  shortcut: key(LogicalKeyboardKey.keyS, shift: true),
+                  onSelected: _model == null ? null : _saveAs,
+                ),
+              ],
+            ),
+          ],
+        ),
+      if (key != null)
+        PlatformMenu(
+          label: 'Edit',
+          menus: [
+            PlatformMenuItem(
+              label: 'Undo',
+              onSelected: _model == null ? null : () => _model!.undo(),
+            ),
+            PlatformMenuItem(
+              label: 'Redo',
+              onSelected: _model == null ? null : () => _model!.redo(),
+            ),
+            PlatformMenuItem(
+              label: 'Find',
+              onSelected: _model == null ? null : _startSearch,
+            ),
+          ],
+        ),
       PlatformMenu(
         label: 'Window',
         menus: [

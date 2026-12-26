@@ -44,6 +44,8 @@ cat > "$out/ExportOptions.plist" <<PLIST
 	<string>export</string>
 	<key>signingStyle</key>
 	<string>automatic</string>
+	<key>iCloudContainerEnvironment</key>
+	<string>Production</string>
 	<key>teamID</key>
 	<string>$team</string>
 	<key>manageAppVersionAndBuildNumber</key>
@@ -73,6 +75,8 @@ codesign -d --entitlements "$out/entitlements.plist" --xml "$app" 2>/dev/null
 entitlement() { /usr/libexec/PlistBuddy -c "Print :$1" "$out/entitlements.plist" 2>/dev/null || true; }
 [ "$(entitlement application-identifier)" = "$team.$bundle_id" ] ||
   fail "The app's signature doesn't carry its identifier."
+[ "$(entitlement com.apple.developer.icloud-container-identifiers:0)" = iCloud.com.zontreck.nbtedit ] ||
+  fail "The app's signature doesn't allow iCloud. Turn on iCloud Documents with the container iCloud.com.zontreck.nbtedit for its identifier at developer.apple.com."
 [ "$(entitlement get-task-allow)" != true ] ||
   fail "The app is signed for development, not for the App Store."
 

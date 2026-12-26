@@ -44,7 +44,15 @@ class _Change {
 /// tags they were made to. Never swap a tag that is in the document for a copy
 /// except through [replace].
 class EditorModel extends ChangeNotifier {
-  EditorModel(this._document, {this.fileName = 'untitled.nbt', this.path}) {
+  /// [isSaved] is false for a document that is kept nowhere yet, such as one
+  /// that another device sent.
+  EditorModel(
+    this._document, {
+    this.fileName = 'untitled.nbt',
+    this.path,
+    this.cloudName,
+    bool isSaved = true,
+  }) : _savedLost = !isSaved {
     _selected = root;
     _expanded.add(root);
     // A file often holds everything in one compound.
@@ -58,6 +66,9 @@ class EditorModel extends ChangeNotifier {
 
   /// Where the file is, on desktop.
   String? path;
+
+  /// What the file is called in iCloud, if it is kept there.
+  String? cloudName;
 
   Tag get root => _document.root;
   NbtDocument get document => _document;
@@ -74,7 +85,7 @@ class EditorModel extends ChangeNotifier {
   final _done = <_Change>[];
   final _undone = <_Change>[];
   _Change? _saved;
-  bool _savedLost = false;
+  bool _savedLost;
   late NbtFormat _savedFormat;
 
   /// Goes up whenever the contents change.

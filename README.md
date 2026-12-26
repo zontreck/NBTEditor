@@ -19,9 +19,38 @@ but NBT isn't only used by Minecraft.
   SNBT, and conversion between types where nothing gets lost
 - Any part of a file can be edited as text
 - 64-bit numbers stay exact, also in the browser
-- Files never leave the device
+- Continue with a file on another device: directly over the same network, through
+  Astara Sync, or in iCloud on Apple devices
+- Otherwise files never leave the device
 
 Region files (`.mca`) are not supported.
+
+## Accounts and licenses
+
+The apps need an [Astara account](https://atlantis.zontreck.com) and a license,
+or the demo, which lasts 30 minutes on each kind of device. The web version and
+the command line tool are free and need neither.
+
+- On Windows, macOS and Linux, a license key unlocks the app, or an account whose
+  phone has the subscription. If both are on the same network, this happens by
+  itself
+- On iOS, Android and in the Mac App Store, it is a monthly or annual
+  subscription. It includes a license for the desktop app
+
+`lib/astara` has all of it. These settings can be given to `flutter build` with
+`--dart-define`:
+
+| Name | |
+|---|---|
+| `ATLANTIS_SERVER` | another server than https://atlantis.zontreck.com |
+| `ATLANTIS_LICENSE_KEY` | the `x` of the key in the server's `/license/.well-known/jwks.json`. Without it, the app trusts the first one it sees |
+| `MAC_APP_STORE` | `true` for the Mac App Store, which `tool/macos-app-store.sh` does |
+| `KO_FI_URL` | where to support us besides Patreon. Never shown in copies from an app store |
+
+What is sent where is in [PRIVACY.md](PRIVACY.md), which the app also shows. Two
+devices on a network find each other with mDNS (`_astara-nbt._tcp`). Both know a
+secret that the server gives to all devices of an account, prove it to each
+other, and encrypt what they send (X25519, HKDF, ChaCha20-Poly1305).
 
 ## Command line
 
@@ -42,7 +71,8 @@ its own format again. `nbteditor-cli help` explains the rest.
 
 ## Building
 
-Install Flutter, then run `flutter pub get` and `flutter run`.
+Install Flutter, then run `flutter pub get` and `flutter run`. Linux also needs
+`libsecret-1-dev`, and Windows Visual Studio's ATL.
 
 - Linux, Android and web: `./compile.sh`
 - Windows, with an installer: `compile.bat`. It downloads Inno Setup by

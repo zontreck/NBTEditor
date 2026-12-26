@@ -24,14 +24,32 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
-	<key>ITSAppUsesNonExemptEncryption</key>
-	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_astara-nbt._tcp</string>
+	</array>
+	<key>NSFaceIDUsageDescription</key>
+	<string>NBT Editor keeps your Astara sign-in in the keychain, which Face ID can protect.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>NBT Editor looks for your other devices, so that you can continue with a file there.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>NBT Editor only saves files where you choose to.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>NBT Editor only reads the files you choose to open.</string>
+	<key>NSUbiquitousContainers</key>
+	<dict>
+		<key>iCloud.com.zontreck.nbtedit</key>
+		<dict>
+			<key>NSUbiquitousContainerIsDocumentScopePublic</key>
+			<true/>
+			<key>NSUbiquitousContainerName</key>
+			<string>NBT Editor</string>
+			<key>NSUbiquitousContainerSupportedFolderLevels</key>
+			<string>None</string>
+		</dict>
+	</dict>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

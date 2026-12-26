@@ -16,6 +16,7 @@ class MainFlutterWindow: NSWindow, NSWindowDelegate {
     flutterViewController.backgroundColor = sky
 
     RegisterGeneratedPlugins(registry: flutterViewController)
+    ICloudDocuments.register(with: flutterViewController.engine.binaryMessenger)
 
     self.delegate = self
     super.awakeFromNib()

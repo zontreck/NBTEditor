@@ -4,6 +4,7 @@ import 'package:libacflutter/splash/AstaraSplash.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'astara/services.dart';
 import 'ui/home_page.dart';
 
 /// [args]: a file to open, as Windows and Linux pass one that was opened with
@@ -20,13 +21,23 @@ void main(List<String> args) {
   runApp(
     NbtEditorApp(
       openAtStart: args.where((arg) => !arg.startsWith('-')).firstOrNull,
+      // On the web, everything is free and nobody signs in.
+      services: kIsWeb ? null : AstaraServices.create(),
     ),
   );
 }
 
 class NbtEditorApp extends StatefulWidget {
-  const NbtEditorApp({super.key, this.openAtStart, this.splash = true});
+  const NbtEditorApp({
+    super.key,
+    this.openAtStart,
+    this.splash = true,
+    this.services,
+  });
   final String? openAtStart;
+
+  /// The account and the license. Without it, nobody needs one.
+  final Future<AstaraServices>? services;
   final bool splash;
 
   @override
@@ -81,6 +92,7 @@ class _NbtEditorAppState extends State<NbtEditorApp> {
       enabled: widget.splash,
       child: HomePage(
         openAtStart: widget.openAtStart,
+        services: widget.services,
         theme: _theme,
         onTheme: _setTheme,
       ),
