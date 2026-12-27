@@ -122,6 +122,18 @@ dependency_overrides:
 After changing the icon, run `swift tool/make_icons.swift` on a Mac, then
 `dart run flutter_launcher_icons`.
 
+## Trying things
+
+`tool/dev` has what helps with that. Each script explains itself at the top.
+
+| Script | |
+| --- | --- |
+| `fake-atlantis.py` | A stand-in for the server, with a license and announcements |
+| `macos-test-copy.sh` | A Mac build that leaves the sign-in of the real app alone |
+| `android-emulator.sh` | Starts an Android emulator without a window |
+| `jenkins-build.sh` | Waits for a Jenkins build, and shows how it went |
+| `check-images.swift` | Size and transparency of store pictures |
+
 ## Store pictures
 
 `store/` has the pictures for the App Store and Google Play, ready to upload:
