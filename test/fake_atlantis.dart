@@ -33,6 +33,12 @@ class FakeAtlantis {
   final calls = <String>[];
   bool accountExists = true;
 
+  /// The two-factor code, if the account has them on.
+  String? code;
+
+  /// As if the password had been changed in a browser.
+  void endSessions() => _refresh = _access = null;
+
   int _sessions = 0;
   String? _refresh;
   String? _access;
@@ -98,9 +104,19 @@ class FakeAtlantis {
     Json body() => jsonDecode(request.body) as Json;
     switch (path) {
       case '/auth/login':
-        return body()['password'] == 'secret'
-            ? _session()
-            : _error(401, 'invalid_credentials', 'Wrong username or password.');
+        if (body()['password'] != 'secret') {
+          return _error(
+            401,
+            'invalid_credentials',
+            'Wrong username or password.',
+          );
+        }
+        if (code != null && body()['code'] != code) {
+          return body()['code'] == null
+              ? _error(401, 'second_factor_required', 'Update this app.')
+              : _error(401, 'invalid_code', 'That code is wrong.');
+        }
+        return _session();
       case '/auth/refresh':
         return body()['refresh_token'] == _refresh
             ? _session()

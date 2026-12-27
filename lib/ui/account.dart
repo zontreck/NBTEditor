@@ -136,7 +136,12 @@ class _SignInFormState extends State<SignInForm> {
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
+  final _code = TextEditingController();
   bool _isNew = false;
+
+  /// Whether the account has two-factor codes, which the server only says once
+  /// the password is right.
+  bool _needsCode = false;
 
   /// The button, for the return key. Another one for a new account, so that
   /// what went wrong with the last doesn't stay.
@@ -149,6 +154,7 @@ class _SignInFormState extends State<SignInForm> {
     _name.dispose();
     _email.dispose();
     _password.dispose();
+    _code.dispose();
     super.dispose();
   }
 
@@ -162,7 +168,21 @@ class _SignInFormState extends State<SignInForm> {
     if (_isNew) {
       await widget.access.register(name, _email.text.trim(), password);
     } else {
-      await widget.access.signIn(name, password);
+      final code = _code.text.trim();
+      if (_needsCode && code.isEmpty) {
+        throw const AstaraException(0, 'empty', 'Enter the code first.');
+      }
+      try {
+        await widget.access.signIn(
+          name,
+          password,
+          code: _needsCode ? code : null,
+        );
+      } on AstaraException catch (e) {
+        if (e.code != 'second_factor_required') rethrow;
+        if (mounted) setState(() => _needsCode = true);
+        return;
+      }
     }
     TextInput.finishAutofillContext();
   }
@@ -212,6 +232,20 @@ class _SignInFormState extends State<SignInForm> {
               _isNew ? AutofillHints.newPassword : AutofillHints.password,
             ],
           ),
+          if (_needsCode && !_isNew) ...[
+            const SizedBox(height: 12),
+            TextField(
+              controller: _code,
+              decoration: look(
+                'Two-factor code',
+                'From your authenticator app, or one of your recovery codes',
+              ),
+              autofocus: true,
+              autocorrect: false,
+              onSubmitted: (_) => _button.currentState?._run(),
+              autofillHints: const [AutofillHints.oneTimeCode],
+            ),
+          ],
           const SizedBox(height: 16),
           _Action(key: _button, _isNew ? 'Create account' : 'Sign in', _submit),
           TextButton(
@@ -537,6 +571,55 @@ class LockPage extends StatelessWidget {
   }
 }
 
+/// Leads to the account's page in the browser, and finds out afterwards whether
+/// the sign-in here still holds.
+class _ManageAccount extends StatefulWidget {
+  const _ManageAccount(this.access);
+  final Access access;
+
+  @override
+  State<_ManageAccount> createState() => _ManageAccountState();
+}
+
+class _ManageAccountState extends State<_ManageAccount> {
+  late final AppLifecycleListener _lifecycle;
+  bool _wentThere = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        if (_wentThere) unawaited(widget.access.recheck());
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => _Section('Manage your account', [
+    const Text(
+      'Change your password, or protect your account with two-factor codes. '
+      'This opens your browser, where you sign in once more.',
+    ),
+    const SizedBox(height: 12),
+    OutlinedButton.icon(
+      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+      onPressed: () {
+        _wentThere = true;
+        openLink(context, config.accountPage);
+      },
+      icon: const Icon(Icons.open_in_new_rounded, size: 18),
+      label: const Text('Manage account'),
+    ),
+  ]);
+}
+
 /// The account, its license, and how to get the app on other devices.
 class AccountPage extends StatelessWidget {
   const AccountPage({super.key, required this.access});
@@ -626,6 +709,7 @@ class AccountPage extends StatelessWidget {
               ])
             else
               _Section(account.username, [Text(_license)]),
+            if (account != null) _ManageAccount(access),
             if (sells)
               _Section('Subscribe', [SubscribeSection(subscriptions: store)]),
             if (store == null &&

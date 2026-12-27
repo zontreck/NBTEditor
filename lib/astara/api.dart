@@ -61,10 +61,16 @@ class AstaraApi {
 
   void keepSession(String refreshToken) => _refresh = refreshToken;
 
-  Future<Account> signIn(String username, String password) async => _signedIn(
+  /// Throws `second_factor_required` if the account needs a [code] as well.
+  Future<Account> signIn(
+    String username,
+    String password, {
+    String? code,
+  }) async => _signedIn(
     await _json('POST', '/auth/login', {
       'username': username,
       'password': password,
+      'code': ?code,
     }),
   );
 
@@ -108,6 +114,11 @@ class AstaraApi {
   Future<void> _end() async {
     _access = _refresh = launchTicket = null;
     await onSession?.call(null);
+  }
+
+  /// Finds out whether the sign-in still holds, and ends it here if not.
+  Future<void> renew() async {
+    if (_refresh != null) await _renew();
   }
 
   /// One at a time: a refresh token only works once.

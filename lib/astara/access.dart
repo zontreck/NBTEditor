@@ -144,8 +144,8 @@ class Access extends ChangeNotifier {
 
   // Signing in
 
-  Future<void> signIn(String username, String password) async =>
-      _welcome(await api.signIn(username, password));
+  Future<void> signIn(String username, String password, {String? code}) async =>
+      _welcome(await api.signIn(username, password, code: code));
 
   Future<void> register(String username, String email, String password) async =>
       _welcome(await api.register(username, email, password));
@@ -161,6 +161,19 @@ class Access extends ChangeNotifier {
   Future<void> signOut() => api.signOut();
 
   Future<void> deleteAccount(String password) => api.deleteAccount(password);
+
+  /// After somebody may have changed their password or deleted their account
+  /// elsewhere, which ends the sign-in here.
+  Future<void> recheck() async {
+    try {
+      await api.renew();
+    } on AstaraException {
+      // Not reached. The check deals with that.
+    }
+    // One that began before knows nothing of this.
+    await _checking;
+    await check();
+  }
 
   Future<void> _signedOut() async {
     account = null;

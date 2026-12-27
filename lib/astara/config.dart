@@ -59,6 +59,10 @@ List<(String, Uri)> get supportLinks => isStoreEdition
 /// Where the computer version of everything is, as people would type it.
 String get atlantisAddress => atlantisUrl.host;
 
+/// Where people change their password, turn on two-factor codes, or delete
+/// their account, in a browser.
+final accountPage = atlantisUrl.resolve('/account');
+
 final appleTerms = Uri.parse(
   'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/',
 );

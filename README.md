@@ -37,6 +37,9 @@ the command line tool are free and need neither.
 - On iOS, Android and in the Mac App Store, it is a monthly or annual
   subscription. It includes a license for the desktop app
 
+People change their password, turn on two-factor codes or delete their account
+at `/account` on the server, which the app opens in the browser.
+
 `lib/astara` has all of it. These settings can be given to `flutter build` with
 `--dart-define`:
 

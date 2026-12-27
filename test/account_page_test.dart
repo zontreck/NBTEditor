@@ -10,6 +10,8 @@ import 'package:nbteditor/astara/services.dart';
 import 'package:nbteditor/astara/sync.dart';
 import 'package:nbteditor/astara/vault.dart';
 import 'package:nbteditor/main.dart';
+import 'package:url_launcher_platform_interface/link.dart';
+import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
 import 'fake_atlantis.dart';
 
@@ -65,6 +67,19 @@ class FakeICloud extends ICloud {
   @override
   Future<void> write(String name, Uint8List bytes) async =>
       stored[name] = bytes;
+}
+
+/// Without a real browser.
+class FakeBrowser extends UrlLauncherPlatform {
+  final opened = <String>[];
+  @override
+  LinkDelegate? get linkDelegate => null;
+  @override
+  Future<bool> launchUrl(String url, LaunchOptions options) async {
+    expect(options.mode, PreferredLaunchMode.externalApplication);
+    opened.add(url);
+    return true;
+  }
 }
 
 const phone = Size(375, 812), desktop = Size(1200, 800);
@@ -194,6 +209,66 @@ void main() {
       await tap(tester, find.textContaining('Annual'));
       expect(services.access.state, AccessState.licensed);
       expect(find.text('Astara account'), findsNothing);
+      await close(tester);
+    });
+  }
+
+  testWidgets('asks for a two-factor code when the account has them', (
+    tester,
+  ) async {
+    server.code = '123456';
+    await open(tester);
+    await tester.enterText(find.byType(TextField).first, 'tara');
+    await tester.enterText(find.byType(TextField).last, 'secret');
+    expect(find.text('Two-factor code'), findsNothing);
+    final button = find.widgetWithText(FilledButton, 'Sign in');
+    await tap(tester, button);
+    expect(find.text('Two-factor code'), findsOneWidget);
+    expect(find.text('Update this app.'), findsNothing);
+    await tap(tester, button);
+    expect(find.text('Enter the code first.'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, '000000');
+    await tap(tester, button);
+    expect(find.text('That code is wrong.'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, '123456');
+    await tap(tester, button);
+    expect(services.access.account?.username, 'tara');
+    await close(tester);
+  });
+
+  for (final (name, size) in [('a phone', phone), ('a desktop', desktop)]) {
+    testWidgets('the account is managed in the browser on $name', (
+      tester,
+    ) async {
+      final browser = FakeBrowser(), before = UrlLauncherPlatform.instance;
+      UrlLauncherPlatform.instance = browser;
+      addTearDown(() => UrlLauncherPlatform.instance = before);
+      void state(AppLifecycleState state) =>
+          tester.binding.handleAppLifecycleStateChanged(state);
+
+      await open(tester, size: size);
+      await tap(tester, find.byTooltip('Menu'));
+      await tap(tester, find.text('Astara account').last);
+      expect(find.text('Manage account'), findsNothing);
+      await tester.finish(services.access.signIn('tara', 'secret'));
+      await tester.pumpAndSettle();
+      await tap(tester, find.text('Manage account'));
+      expect(browser.opened, ['https://atlantis.zontreck.com/account']);
+
+      // Nothing was changed there.
+      state(AppLifecycleState.inactive);
+      state(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(services.access.account, isNotNull);
+
+      // The password was.
+      state(AppLifecycleState.inactive);
+      server.endSessions();
+      state(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(services.access.account, isNull);
+      expect(find.text('Manage account'), findsNothing);
+      expect(find.widgetWithText(FilledButton, 'Sign in'), findsWidgets);
       await close(tester);
     });
   }
