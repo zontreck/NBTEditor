@@ -3,7 +3,7 @@ description: An editor for NBT and SNBT files, such as those of Minecraft.
 publish_to: "none"
 # Major.Minor.Patch+commit number. Builds take the number from git instead:
 # see tool/build-number.sh.
-version: 1.8.0+141
+version: 1.9.0+142
 
 environment:
   sdk: ^3.14.0
@@ -31,6 +31,8 @@ dependencies:
   in_app_purchase_storekit: ^0.4.17+1
   flutter_secure_storage: ^11.2.0
   url_launcher: ^6.3.3
+  flutter_local_notifications: ^23.2.0
+  workmanager: ^0.10.11
 
 dev_dependencies:
   flutter_test:

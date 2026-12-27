@@ -50,6 +50,15 @@
 			<string>None</string>
 		</dict>
 	</dict>
+	<!-- Looks for announcements now and then: lib/astara/notifier.dart -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+	</array>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>com.zontreck.nbtedit.notices</string>
+	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

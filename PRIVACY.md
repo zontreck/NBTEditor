@@ -22,6 +22,10 @@ With iCloud, a file is kept by Apple in your own iCloud Drive. Astara Studios ca
 
 Apple or Google handle the payment. When you are signed in, the app sends the store's confirmation of your subscription to Astara Studios' server, to give your account its license. It doesn't say who you are or how you pay.
 
+# Announcements
+
+The app asks Astara Studios' server now and then whether there are announcements, on phones also while it is closed if you turned notifications on. It only says which app is asking, and not who you are. Notifications can be turned off under Announcements.
+
 # Nothing else
 
 There is no advertising, no tracking and no analytics.

@@ -11,6 +11,8 @@ import 'arrival.dart';
 import 'config.dart';
 import 'device.dart';
 import 'nearby.dart';
+import 'notices.dart';
+import 'notifier.dart';
 import 'store.dart';
 import 'sync.dart';
 import 'vault.dart';
@@ -23,7 +25,9 @@ class AstaraServices extends ChangeNotifier with WidgetsBindingObserver {
     required this.sync,
     required this.nearby,
     this.icloud = const ICloud(),
+    this.notices,
   }) {
+    notices?.addListener(notifyListeners);
     access.addListener(_accessChanged);
     nearby
       ..addListener(_nearbyChanged)
@@ -53,6 +57,11 @@ class AstaraServices extends ChangeNotifier with WidgetsBindingObserver {
               access.linkProblem == null;
         },
       ),
+      notices: Notices(
+        api: AstaraApi(atlantisUrl),
+        store: Preferences(),
+        notifier: SystemNotifier(),
+      ),
     );
     await services._start();
     return services;
@@ -62,6 +71,7 @@ class AstaraServices extends ChangeNotifier with WidgetsBindingObserver {
   final AstaraSync sync;
   final Nearby nearby;
   final ICloud icloud;
+  final Notices? notices;
 
   /// What other devices sent, until it is opened or put away.
   final arrivals = <Arrival>[];
@@ -84,6 +94,7 @@ class AstaraServices extends ChangeNotifier with WidgetsBindingObserver {
           await SharedPreferencesAsync().getBool(_nearbyKey) ?? false;
     } catch (_) {}
     unawaited(refreshICloud());
+    unawaited(notices?.start());
     await access.start(launchTicket: Platform.environment['ATLANTIS_TICKET']);
   }
 
@@ -99,6 +110,9 @@ class AstaraServices extends ChangeNotifier with WidgetsBindingObserver {
     _disposed = true;
     WidgetsBinding.instance.removeObserver(this);
     _look?.cancel();
+    notices
+      ?..removeListener(notifyListeners)
+      ..dispose();
     access
       ..removeListener(_accessChanged)
       ..dispose();
@@ -119,6 +133,7 @@ class AstaraServices extends ChangeNotifier with WidgetsBindingObserver {
     if (awake) {
       unawaited(access.check());
       unawaited(refreshICloud());
+      unawaited(notices?.resumed());
     }
     _accessChanged();
   }

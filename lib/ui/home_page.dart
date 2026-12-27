@@ -24,6 +24,7 @@ import 'account.dart';
 import 'common.dart';
 import 'folder_view.dart';
 import 'inspector.dart';
+import 'notices.dart';
 import 'save_dialog.dart';
 import 'search_results.dart';
 import 'tag_actions.dart';
@@ -86,7 +87,8 @@ class HomePageState extends State<HomePage> {
     platform.warnBeforeLeaving(() => _model?.isDirty ?? false);
     widget.services?.then((services) {
       if (!mounted) return services.dispose();
-      setState(() => _services = services..addListener(_servicesChanged));
+      _services = services..addListener(_servicesChanged);
+      _servicesChanged();
     });
     if (widget.openAtStart case final path?) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _openPath(path));
@@ -109,7 +111,36 @@ class HomePageState extends State<HomePage> {
     super.dispose();
   }
 
-  void _servicesChanged() => setState(() {});
+  void _servicesChanged() {
+    setState(() {});
+    // Somebody tapped a notification.
+    if (_services?.notices case final notices? when notices.wantsPage) {
+      notices.wantsPage = false;
+      _announcements();
+    }
+  }
+
+  bool _showsAnnouncements = false;
+  Future<void> _announcements() async {
+    if (_showsAnnouncements) return;
+    _showsAnnouncements = true;
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => NoticesPage(notices: _services!.notices!),
+      ),
+    );
+    _showsAnnouncements = false;
+  }
+
+  /// How many announcements are new.
+  int get _unread => _services?.notices?.unread ?? 0;
+
+  Widget get _menuIcon => Badge.count(
+    count: _unread,
+    isLabelVisible: _unread > 0,
+    child: const Icon(Icons.more_vert_rounded),
+  );
 
   // The account and other devices
 
@@ -595,6 +626,12 @@ class HomePageState extends State<HomePage> {
       const PopupMenuDivider(),
       if (_services != null)
         item('Astara account', Icons.account_circle_outlined, _account),
+      if (_services?.notices != null)
+        item(
+          _unread > 0 ? 'Announcements ($_unread new)' : 'Announcements',
+          Icons.campaign_outlined,
+          _announcements,
+        ),
       item('About NBT Editor', Icons.info_outline_rounded, _about),
     ];
   }
@@ -602,7 +639,7 @@ class HomePageState extends State<HomePage> {
   Widget _menuButton(EditorModel? model, bool wide) =>
       PopupMenuButton<VoidCallback>(
         tooltip: 'Menu',
-        icon: const Icon(Icons.more_vert_rounded),
+        icon: _menuIcon,
         onSelected: (action) => action(),
         itemBuilder: (_) => _menu(model, wide),
       );
@@ -930,6 +967,10 @@ class HomePageState extends State<HomePage> {
                     onDismiss: () => _services!.putAway(arrival),
                   ),
                 ),
+              // Not in the way of somebody's work.
+              if (_services?.notices case final notices?
+                  when model == null && notices.shouldAsk)
+                NotifyCard(notices: notices),
               if (_dropping) const _DropHint(),
             ],
           ),
@@ -962,10 +1003,15 @@ class HomePageState extends State<HomePage> {
         access: access,
         menu: PopupMenuButton<VoidCallback>(
           tooltip: 'Menu',
-          icon: const Icon(Icons.more_vert_rounded),
+          icon: _menuIcon,
           onSelected: (action) => action(),
           itemBuilder: (_) => [
             PopupMenuItem(value: _account, child: const Text('Astara account')),
+            if (_services?.notices != null)
+              PopupMenuItem(
+                value: _announcements,
+                child: const Text('Announcements'),
+              ),
             PopupMenuItem(value: _about, child: const Text('About NBT Editor')),
           ],
         ),
@@ -1039,6 +1085,11 @@ class HomePageState extends State<HomePage> {
                 PlatformMenuItem(
                   label: 'Astara Account…',
                   onSelected: _account,
+                ),
+              if (_services?.notices != null)
+                PlatformMenuItem(
+                  label: 'Announcements…',
+                  onSelected: _announcements,
                 ),
             ],
           ),

@@ -40,7 +40,17 @@ the command line tool are free and need neither.
 People change their password, turn on two-factor codes or delete their account
 at `/account` on the server, which the app opens in the browser.
 
-`lib/astara` has all of it. These settings can be given to `flutter build` with
+## Announcements
+
+Admins send announcements from the server, to everyone or to one product. The
+app asks for those to everyone and to `nbt-editor` or `nbt-editor-mobile`, and
+shows a notification for new ones. It asks at the start and every 30 minutes
+while it is open. Phones also do it while it is closed, every three hours at
+most and whenever the system finds it fitting. The web version doesn't have it.
+
+## Settings
+
+`lib/astara` has all that needs the server. These settings can be given to `flutter build` with
 `--dart-define`:
 
 | Name | |

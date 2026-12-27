@@ -56,6 +56,15 @@ List<(String, Uri)> get supportLinks => isStoreEdition
         ('Ko-fi', Uri.parse('https://ko-fi.com/zontreck')),
       ];
 
+/// Whether an announcement may link there. Stores don't want links to places
+/// where people can give money, whoever sends them.
+bool mayLinkTo(Uri link) =>
+    !isStoreEdition ||
+    !const [
+      'patreon.com',
+      'ko-fi.com',
+    ].any((host) => link.host == host || link.host.endsWith('.$host'));
+
 /// Where the computer version of everything is, as people would type it.
 String get atlantisAddress => atlantisUrl.host;
 

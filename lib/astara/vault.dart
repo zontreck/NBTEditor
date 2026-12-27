@@ -1,4 +1,5 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Keeps secrets: in the keychain, or what the system has instead.
 abstract class Vault {
@@ -36,6 +37,31 @@ class SystemVault implements Vault {
           : await _storage.write(key: name, value: value);
     } catch (_) {
       // People then have to sign in again the next time.
+    }
+  }
+}
+
+/// For what is no secret.
+class Preferences implements Vault {
+  final _preferences = SharedPreferencesAsync();
+
+  @override
+  Future<String?> read(String name) async {
+    try {
+      return await _preferences.getString(name);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> write(String name, String? value) async {
+    try {
+      value == null
+          ? await _preferences.remove(name)
+          : await _preferences.setString(name, value);
+    } catch (_) {
+      // It then only lasts until the app is closed.
     }
   }
 }

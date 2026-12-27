@@ -7,6 +7,8 @@
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"/>
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK"/>
+    <!-- Announcements. The app asks before the system does. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <!-- Subscriptions through Google Play. -->
     <uses-permission android:name="com.android.vending.BILLING"/>
 

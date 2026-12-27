@@ -6,6 +6,7 @@ import 'package:nbteditor/astara/arrival.dart';
 import 'package:nbteditor/astara/config.dart' as config;
 import 'package:nbteditor/astara/device.dart';
 import 'package:nbteditor/astara/nearby.dart';
+import 'package:nbteditor/astara/notices.dart';
 import 'package:nbteditor/astara/services.dart';
 import 'package:nbteditor/astara/sync.dart';
 import 'package:nbteditor/astara/vault.dart';
@@ -14,6 +15,7 @@ import 'package:url_launcher_platform_interface/link.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
 import 'fake_atlantis.dart';
+import 'fake_notices.dart';
 
 /// Without a real network.
 class FakeNearby extends Nearby {
@@ -120,6 +122,7 @@ void main() {
     Size size = desktop,
     bool inStore = false,
     bool signedIn = false,
+    Notices? notices,
   }) async {
     tester.view
       ..physicalSize = size
@@ -141,9 +144,11 @@ void main() {
       sync: AstaraSync(server.api, deviceName: 'This'),
       nearby: nearby,
       icloud: icloud,
+      notices: notices,
     );
     await services.refreshICloud();
     await tester.finish(services.access.start());
+    if (notices != null) await tester.finish(notices.start());
     if (signedIn) {
       await tester.finish(services.access.signIn('tara', 'secret'));
     }
@@ -372,6 +377,51 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 5));
     await close(tester);
   });
+
+  for (final (name, size) in [('a phone', phone), ('a desktop', desktop)]) {
+    testWidgets('announcements on $name', (tester) async {
+      server.isLicensed = true;
+      nearby.found.add(peer);
+      final feed = FakeFeed()..add(1, title: 'Old');
+      final notifier = FakeNotifier()..allowed = false;
+      final notices = Notices(
+        api: feed.api,
+        store: MemoryVault(),
+        notifier: notifier,
+        now: tester.binding.clock.now,
+      );
+      await open(tester, size: size, signedIn: true, notices: notices);
+      expect(find.text('Get notified of announcements?'), findsOneWidget);
+      await tap(tester, find.widgetWithText(FilledButton, 'Notify me'));
+      expect(find.text('Get notified of announcements?'), findsNothing);
+      expect(notifier.watches, isTrue);
+
+      feed.add(2, title: 'Fresh', link: 'https://example.com/more');
+      await tester.pump(const Duration(minutes: 30));
+      await tester.pumpAndSettle();
+      expect(notifier.shown, [2]);
+      await tap(tester, find.byTooltip('Menu'));
+      expect(find.text('Announcements (1 new)'), findsOneWidget);
+      await tap(tester, find.text('Announcements (1 new)'));
+      expect(find.text('Old 1'), findsOneWidget);
+      expect(find.text('Fresh 2'), findsOneWidget);
+      expect(find.textContaining('New · News'), findsOneWidget);
+      expect(find.text('Read more'), findsOneWidget);
+      expect(notices.unread, 0);
+      await tap(tester, find.byType(Switch));
+      expect(notifier.watches, isFalse);
+      await tap(tester, find.byType(BackButton));
+
+      // Tapping a notification leads there too, once.
+      notifier.tap!();
+      notifier.tap!();
+      await tester.pumpAndSettle();
+      expect(find.text('Fresh 2'), findsOneWidget);
+      await tap(tester, find.byType(BackButton));
+      expect(find.text('Open a file'), findsOneWidget);
+      await close(tester);
+    });
+  }
 
   testWidgets('phones point to Atlantis, and to no place for donations', (
     tester,
