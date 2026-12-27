@@ -20,9 +20,14 @@
 #   ... android emulator-5554 tablet-10 2560x1440 288
 #   ... android emulator-5554 foldable-wide 2208x1656 380
 #   ... android emulator-5554 foldable-square 2160x2160 400
+#   ... android emulator-5554 foldable-folded 1200x1920 440
+#   ... android emulator-5554 desktop 2560x1440 220
+#   ... android emulator-5554 xr 3840x2400 400
 #
-# Google Play takes 8 pictures of foldables in all, so choose with
-# SCENES="1-tree 2-value 3-search 5-devices" and "1-tree 2-value 4-text 6-dark".
+# Google Play takes 8 pictures of foldables in all, and wants all three shapes:
+# 4:3 and 1:1 unfolded, 10:16 folded. So choose with SCENES="1-tree 2-value
+# 3-search" for wide, "1-tree 4-text 6-dark" for square, and "1-tree 2-value"
+# for folded. Headsets (xr) need 8:5, at least 4 of them.
 # The purchase page, for the review of the subscriptions:
 #   SCENES=subscribe ... ios "iPhone 18 Pro Max" subscription-review
 #
